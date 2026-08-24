@@ -75,7 +75,8 @@
     <link rel="stylesheet" href="styles/editors.css" />
     <script defer src="javascript/app.js"></script>
     <script src="javascript/theme-favicon.js"></script>
-    <script src="javascript/project-modal.js" defer></script>
+    <script src="javascript/project.js" defer></script>
+    <script src="javascript/project-data.js" ></script>
   </head>
   <body>
     <header class="header">
@@ -294,248 +295,31 @@
     </header>
 
     <main class="content">
+      <section id="projects" class="projects hidden">
+        <h3 class="subheading">Software Projects</h3>
+        <div class="projects-grid" id="projects-grid"></div>
+      </section>
+
       <section id="arduino-projects" class="projects hidden">
         <h3 class="subheading">Hardware Projects</h3>
-        <div class="arduino-projects-grid">
-          <div class="arduino-project-card">
-            <div class="project-image-container">
-              <img
-                src="/images/pureride.webp"
-                class="project-image"
-                alt="Screenshot of PureRide website homepage"
-              />
-            </div>
-            <div class="project-info">
-              <div class="project-text">
-                <h3 class="project-title">Arduino Project 1</h3>
-                <p>
-                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed
-                  euismod, nisl vel tincidunt lacinia, nunc nisl aliquam
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              data-project="arduino-1"
-              aria-label="View details for Arduino Project 1"
-              class="details-button"
-            >
-              More Details
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-info-circle"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
-                <path d="M12 9h.01" />
-                <path d="M11 12h1v4h1" />
-              </svg>
-            </button>
-          </div>
-          <div class="arduino-project-card">
-            <div class="project-image-container">
-              <img
-                src="/images/pureride.webp"
-                class="project-image"
-                alt="Screenshot of PureRide website homepage"
-              />
-            </div>
-            <div class="project-info">
-              <div class="project-text">
-                <h3 class="project-title">Arduino Project 1</h3>
-                <p>
-                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed
-                  euismod, nisl vel tincidunt lacinia, nunc nisl aliquam
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              data-project="arduino-1"
-              aria-label="View details for Arduino Project 1"
-              class="details-button"
-            >
-              More Details
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-info-circle"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
-                <path d="M12 9h.01" />
-                <path d="M11 12h1v4h1" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <div class="arduino-projects-grid" id="arduino-projects-grid"></div>
       </section>
+
+      <!-- Modal markup — check this matches what you already have on the page.
+          The important part is that the class names line up with the selectors above. -->
       <div id="project-modal" class="modal hidden">
         <div class="modal-content">
-          <button type="button" class="modal-close" aria-label="Close">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-x">
-              <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-              <path d="M18 6l-12 12"></path>
-              <path d="M6 6l12 12"></path>
-            </svg>
-          </button>
-
-          <div class="modal-gallery">
+          <button type="button" class="modal-close" aria-label="Close">&times;</button>
+          <div class="gallery">
+            <button type="button" class="gallery-prev" aria-label="Previous image">&larr;</button>
             <img class="gallery-main-image" src="" alt="" />
+            <button type="button" class="gallery-next" aria-label="Next image">&rarr;</button>
           </div>
-
-          <div class="gallery-controls">
-            <button type="button" class="gallery-prev" aria-label="Previous image">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-left">
-                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                <path d="M15 6l-6 6l6 6"></path>
-              </svg>
-            </button>
-            <div class="gallery-dots"></div>
-            <button type="button" class="gallery-next" aria-label="Next image">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-right">
-                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                <path d="M9 6l6 6l-6 6"></path>
-              </svg>
-            </button>
-          </div>
-
+          <div class="gallery-dots"></div>
           <h3 class="modal-title"></h3>
           <p class="modal-description"></p>
         </div>
       </div>
-      <section id="projects" class="projects hidden">
-        <h3 class="subheading">Website Projects</h3>
-        <div class="projects-grid">
-          <div class="project-card">
-            <div class="project-image-container">
-              <a
-                href="https://pureride.pages.dev"
-                target="_blank"
-                aria-label="Check out the PureRide Website"
-              >
-                <img
-                  src="/images/pureride.webp"
-                  class="project-image"
-                  alt="Screenshot of PureRide website homepage"
-                />
-              </a>
-            </div>
-            <div class="project-info">
-              <div class="project-text">
-                <h3 class="project-title">PureRide Services</h3>
-                <p>
-                  PureRide provides expert bike service and repair with
-                  professional-grade, affordable options tailored for the
-                  community.
-                </p>
-                <div class="tech-stack">
-                  <span>HTML</span>
-                  <span>CSS</span>
-                  <span>JavaScript</span>
-                </div>
-              </div>
-              <a
-                href="https://pureride.pages.dev"
-                target="_blank"
-                aria-label="Check out the PureRide Website"
-                class="visit-button"
-              >
-                Visit Site
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-narrow-right"
-                >
-                  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                  <path d="M5 12l14 0" />
-                  <path d="M15 16l4 -4" />
-                  <path d="M15 8l4 4" />
-                </svg>
-              </a>
-            </div>
-          </div>
-
-          <div class="project-card">
-            <div class="project-image-container">
-              <a
-                href="https://cubepad.pages.dev"
-                target="_blank"
-                aria-label="Check out the Cubepad Website"
-              >
-                <img
-                  src="/images/cubepad.webp"
-                  class="project-image"
-                  alt="Screenshot of Cubepad website homepage"
-                />
-              </a>
-            </div>
-            <div class="project-info">
-              <div class="project-text">
-                <h3 class="project-title">Cubepad</h3>
-                <p>
-                  Cubepad is a comprehensive guide designed to teach people how
-                  to solve the cube in a clear, engaging way, with interactive
-                  tutorials.
-                </p>
-                <div class="tech-stack">
-                  <span>TypeScript</span>
-                  <span>React.js</span>
-                  <span>Cubing.js</span>
-                  <span>Mantine UI Library</span>
-                </div>
-              </div>
-              <a
-                href="https://cubepad.pages.dev"
-                target="_blank"
-                aria-label="Check out the Cubepad Website"
-                class="visit-button"
-              >
-                Visit Site
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-narrow-right"
-                >
-                  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                  <path d="M5 12l14 0" />
-                  <path d="M15 16l4 -4" />
-                  <path d="M15 8l4 4" />
-                </svg>
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer class="hidden" id="contact">

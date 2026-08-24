@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <title>David Olaniyan - Portfolio</title>
@@ -76,6 +76,13 @@
     <link rel="stylesheet" href="styles/editors.css" />
     <script defer src="javascript/app.js"></script>
     <script src="javascript/theme-favicon.js"></script>
+    <script src="javascript/project.js"></script>
+    <script src="javascript/project-data.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        renderSoftwareProjects(softwareProjects, "projects-grid", 4);
+      });
+    </script>
   </head>
   <body>
     <header class="header">
@@ -491,10 +498,11 @@
               </div>
             </div>
             <p>
-              Hi, I’m a developer and hardware tinkerer based in Canada. 
-              For me, creating isn't limited to the browser. 
-              Beyond building fast, responsive web apps, I design custom physical devices, 
-              solder components, and ultimately bridge the gap between hardware and software.
+              Hi, I’m a developer and hardware tinkerer based in Canada. For me,
+              creating isn't limited to the browser. Beyond building fast,
+              responsive web apps, I design custom physical devices, solder
+              components, and ultimately bridge the gap between hardware and
+              software.
             </p>
           </div>
         </div>
@@ -731,120 +739,7 @@
       </section>
       <section id="projects" class="projects hidden">
         <h3 class="subheading">Projects</h3>
-        <div class="projects-grid">
-          <div class="project-card">
-            <div class="project-image-container">
-              <a
-                href="https://pureride.pages.dev"
-                target="_blank"
-                aria-label="Check out the PureRide Website"
-              >
-                <img
-                  src="/images/pureride.webp"
-                  class="project-image"
-                  alt="Screenshot of PureRide website homepage"
-                />
-              </a>
-            </div>
-            <div class="project-info">
-              <div class="project-text">
-                <h3 class="project-title">PureRide Services</h3>
-                <p>
-                  PureRide provides expert bike service and repair with
-                  professional-grade, affordable options tailored for the
-                  community.
-                </p>
-                <div class="tech-stack">
-                  <span>HTML</span>
-                  <span>CSS</span>
-                  <span>JavaScript</span>
-                </div>
-              </div>
-              <a
-                href="https://pureride.pages.dev"
-                target="_blank"
-                aria-label="Check out the PureRide Website"
-                class="visit-button"
-              >
-                Visit Site
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-narrow-right"
-                >
-                  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                  <path d="M5 12l14 0" />
-                  <path d="M15 16l4 -4" />
-                  <path d="M15 8l4 4" />
-                </svg>
-              </a>
-            </div>
-          </div>
-
-          <div class="project-card">
-            <div class="project-image-container">
-              <a
-                href="https://cubepad.pages.dev"
-                target="_blank"
-                aria-label="Check out the Cubepad Website"
-              >
-                <img
-                  src="/images/cubepad.webp"
-                  class="project-image"
-                  alt="Screenshot of Cubepad website homepage"
-                />
-              </a>
-            </div>
-            <div class="project-info">
-              <div class="project-text">
-                <h3 class="project-title">Cubepad</h3>
-                <p>
-                  Cubepad is a comprehensive guide designed to teach people how
-                  to solve the cube in a clear, engaging way, with interactive
-                  tutorials.
-                </p>
-                <div class="tech-stack">
-                  <span>TypeScript</span>
-                  <span>React.js</span>
-                  <span>Cubing.js</span>
-                  <span>Mantine UI Library</span>
-                </div>
-              </div>
-              <a
-                href="https://cubepad.pages.dev"
-                target="_blank"
-                aria-label="Check out the PureRide Website"
-                class="visit-button"
-              >
-                Visit Site
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-narrow-right"
-                >
-                  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                  <path d="M5 12l14 0" />
-                  <path d="M15 16l4 -4" />
-                  <path d="M15 8l4 4" />
-                </svg>
-              </a>
-            </div>
-          </div>
-        </div>
+        <div class="projects-grid" id="projects-grid"></div>
         <a href="projects" class="cta-button">
           View More Projects
           <svg
@@ -960,7 +855,11 @@
             <span>Want to Partner Up?</span>
             Reach Me with a Click
           </h2>
-          <a class="message-button" href="tel:+16134008034" aria-label="Call me at +1 613 400 8034">
+          <a
+            class="message-button"
+            href="tel:+16134008034"
+            aria-label="Call me at +1 613 400 8034"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"

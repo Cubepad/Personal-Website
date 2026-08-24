@@ -1,0 +1,45 @@
+// SOFTWARE PROJECTS — shown as cards with a "Visit Site" link.
+// Leave `url` out (or null) for projects with no public link.
+const softwareProjects = [
+  {
+    title: "Buckets",
+    description: "Buckets is a basketball scoreboard app for tracking games, scores, stats, and game history with a clean interface.",
+    image: "/images/buckets.webp",
+    imageAlt: "Screenshot of Buckets app",
+    url: "https://github.com/Cubepad/buckets", 
+    tech: ["React Native", "Typescript", "Expo", "React Native Paper"]
+  },
+  {
+    title: "Cubepad",
+    description: "Cubepad is a comprehensive guide designed to teach people how to solve the cube in a clear, engaging way, with interactive tutorials.",
+    image: "/images/cubepad.webp",
+    imageAlt: "Screenshot of Cubepad website homepage",
+    url: "https://cubepad.pages.dev",
+    tech: ["TypeScript", "React.js", "Cubing.js", "Mantine UI Library"]
+  },
+  {
+    title: "PureRide Services",
+    description: "PureRide provides expert bike service and repair with professional-grade, affordable options tailored for the community.",
+    image: "/images/pureride.webp",
+    imageAlt: "Screenshot of PureRide website homepage",
+    url: "https://pureride.pages.dev",
+    tech: ["HTML", "CSS", "JavaScript"]
+  }
+];
+
+// HARDWARE PROJECTS — shown as cards that open a modal with an image gallery.
+// `images[0]` is used as the card thumbnail; all of `images` are shown in the gallery.
+const hardwareProjects = {
+  "arduino-1": {
+    title: "Mini Game Console",
+    description: "A small game console powered by an esp32-s3 mini and a 2 inch display to play simple games in a portable way.",
+    tech: ["ESP32-S3", "C++"],
+    images: [
+      "/images/pureride.webp",
+      "/images/cubepad.webp",
+      "/images/cubepad.webp",
+      "/images/cubepad.webp"
+    ]
+  }
+  // add more hardware projects here with a new key, e.g. "arduino-2": { ... }
+};

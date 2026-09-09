@@ -45,6 +45,10 @@
   z-index: -2;
 }
 
+a:has(.logo-container) {
+  border-radius: 1rem;
+}
+
 .logo {
   width: 2.65rem;
   height: auto;
@@ -53,7 +57,6 @@
 .logo-container {
   display: flex;
   align-items: center;
-  border-radius: 0.625rem;
   transition: transform 0.7s cubic-bezier(0.3, 1.5, 0.7, 1);
 }
 
@@ -104,11 +107,10 @@
 /* 2. Bring links to the front */
 .dropdown-content a {
   position: relative;
-  z-index: 1; /* Sits above the indicator */
+  z-index: 1;
   border-radius: 1rem;
   transition:
-    color 0.15s,
-    transform 0.15s;
+    color 0.3s ease;
   color: var(--button-text-color);
   display: flex;
   align-items: center;
@@ -116,6 +118,7 @@
   gap: 0.625rem;
   padding: 0.375rem 0.75rem;
   background: transparent;
+  border: 1px transparent solid;
 }
 
 /* 3. Add the sliding indicator styles */
@@ -202,26 +205,9 @@
     box-shadow: none;
   }
 
-  .dropdown-content a:before {
-    content: "";
-    position: absolute;
-    inset: 50%;
-    width: 101%;
-    height: 101%;
-    border-radius: inherit;
-    background: var(--button-radial-hover-gradient);
-    transform: translate(-50%, -50%) scale(0);
-    z-index: -1;
-  }
-
-  .dropdown-content a:hover:before {
-    transform: translate(-50%, -50%) scale(1);
-  }
-
-  .dropdown-content a:hover {
+  .dropdown-content a:not(.active):hover {
     color: var(--title-color);
     border: 1px var(--border-color) solid;
-    transition: opacity 0.3s ease, color 0.3s ease, background-color 0.3s ease;
     background: var(--button-background-color);
     box-shadow: var(--button-box-shadow);
   }

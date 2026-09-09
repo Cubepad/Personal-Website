@@ -30,6 +30,10 @@ html {
   box-sizing: border-box;
 }
 
+*:focus-visible {
+  border-radius: inherit;
+}
+
 :root {
   --background-color: rgb(18, 18, 28);
   --background-img: radial-gradient(
@@ -328,11 +332,9 @@ p {
 
 h1 {
   line-height: 1.3;
-  text-transform: uppercase;
-}
-
-h1 {
   letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-align: center;
 }
 
 h2 {
@@ -355,7 +357,7 @@ p {
 a {
   text-decoration: none;
 }
-/* Card Styles with Box-Shadow */
+
 .skill-card,
 .project-card,
 .arduino-project-card,
@@ -367,7 +369,7 @@ header {
   transition: box-shadow 0.3s ease-in-out;
 }
 
-/* Button box-shadows */
+
 .visit-button,
 .details-button,
 .cta-button,

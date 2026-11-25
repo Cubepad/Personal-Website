@@ -98,20 +98,45 @@ function initProjectModal(data) {
   let currentIndex = 0;
   let transitionTimeout = null;
 
-  function showImage(index) {
-    currentIndex = (index + currentImages.length) % currentImages.length;
+  const gallery = modal.querySelector(".modal-gallery");
+  let loadToken = 0;
 
-    modalImage.classList.add("is-changing");
-    clearTimeout(transitionTimeout);
-    transitionTimeout = setTimeout(() => {
-      modalImage.src = currentImages[currentIndex];
-      modalImage.alt = `${modalTitle.textContent} - image ${currentIndex + 1}`;
-      modalImage.classList.remove("is-changing");
-    }, 200);
+  // Swap the image only once the new one has loaded, so the old image fades
+  // out, the gallery keeps its reserved size, and the new one fades in.
+  function showImage(index, instant = false) {
+    currentIndex = (index + currentImages.length) % currentImages.length;
+    const src = currentImages[currentIndex];
+    const token = ++loadToken;
 
     modalDots.querySelectorAll(".dot").forEach((dot, i) => {
       dot.classList.toggle("active", i === currentIndex);
     });
+
+    const swap = () => {
+      if (token !== loadToken) return;
+      const reveal = () => {
+        if (token !== loadToken) return;
+        gallery.classList.remove("is-loading");
+        modalImage.classList.remove("is-changing");
+      };
+      modalImage.src = src;
+      modalImage.alt = `${modalTitle.textContent} - image ${currentIndex + 1}`;
+      (modalImage.decode ? modalImage.decode() : Promise.resolve()).then(reveal, reveal);
+    };
+
+    clearTimeout(transitionTimeout);
+    if (instant) {
+      gallery.classList.add("is-loading");
+      swap();
+    } else {
+      modalImage.classList.add("is-changing");
+      transitionTimeout = setTimeout(() => {
+        const pending = new Image();
+        pending.src = src;
+        if (!pending.complete) gallery.classList.add("is-loading");
+        swap();
+      }, 200);
+    }
   }
 
   function openModal(projectId) {
@@ -132,7 +157,11 @@ function initProjectModal(data) {
       modalDots.appendChild(dot);
     });
 
-    showImage(0);
+    // warm the cache so switching images is instant
+    currentImages.forEach((src) => (new Image().src = src));
+
+    modalImage.removeAttribute("src");
+    showImage(0, true);
     modal.classList.remove("hidden");
     void modal.offsetWidth;
     modal.classList.add("active");

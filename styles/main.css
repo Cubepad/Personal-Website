@@ -101,19 +101,15 @@ html {
     transparent 100%
   );
 
-  --editor-bg: rgba(30, 30, 30, 0.8);
-  --editor-border: rgba(255, 255, 255, 0.1);
-  --editor-header-bg: rgba(45, 45, 45, 0.9);
-  --editor-header-border: rgba(255, 255, 255, 0.1);
-  --window-title-color: #888;
-  --editor-text-color: #d4d4d4;
-  --keyword-color: #569cd6;
-  --string-color: #ce9178;
-  --function-color: #dcdcaa;
-  --variable-color: #9cdcfe;
-  --control-red: #ff5f56;
-  --control-yellow: #ffbd2e;
-  --control-green: #27c93f;
+  /* dev board (hero) */
+  --board-surface: rgba(18, 18, 28, 0.78);
+  --board-chip: rgb(8, 9, 12);
+  --board-screen: rgb(8, 9, 12);
+  --board-metal: rgb(153, 153, 170);
+  --board-trace: rgba(0, 85, 255, 0.22);
+  --board-led: rgb(77, 136, 255);
+  --board-led-off: rgba(255, 255, 255, 0.1);
+  --board-glow: rgba(77, 136, 255, 0.45);
   --card-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.1);
 }
 
@@ -182,19 +178,15 @@ html {
     0 4px 8px rgba(0, 0, 0, 0.04);
   --card-hover-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1),
     0 6px 12px rgba(0, 0, 0, 0.08);
-  --editor-bg: rgba(255, 255, 255, 0.85); /* Brighter and less gray */
-  --editor-border: rgba(0, 0, 0, 0.08); /* Softer border */
-  --editor-header-bg: rgba(240, 240, 240, 0.9); /* Slightly lighter */
-  --editor-header-border: rgba(0, 0, 0, 0.08); /* Less intense border */
-  --window-title-color: #444; /* Darker for better contrast */
-  --editor-text-color: #222; /* Slightly darker for readability */
-  --keyword-color: #1e40af; /* Deep blue for emphasis */
-  --string-color: #b63e0e; /* Warmer, more readable red */
-  --function-color: #8b5a2b; /* Richer brown for functions */
-  --variable-color: #0056b3; /* More vibrant blue */
-  --control-red: #ff5f56;
-  --control-yellow: #ffbd2e;
-  --control-green: #27c93f;
+  /* dev board (hero) */
+  --board-surface: rgba(232, 234, 246, 0.72);
+  --board-chip: rgba(245, 248, 255, 0.85);
+  --board-screen: rgba(245, 248, 255, 0.8);
+  --board-metal: rgb(140, 140, 182);
+  --board-trace: rgba(0, 93, 223, 0.2);
+  --board-led: rgb(0, 93, 223);
+  --board-led-off: rgba(0, 0, 0, 0.1);
+  --board-glow: transparent;
 }
 
 .hidden {

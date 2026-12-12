@@ -1,39 +1,4 @@
-body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 100%;
-  z-index: -1;
-  background: var(--background-img);
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-}
-
-body {
-  color: var(--title-color);
-  min-height: 100dvh;
-  margin: 0;
-  min-width: 320px;
-  -webkit-tap-highlight-color: var(--tap-highlight-color);
-}
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 90px;
-}
-
-* {
-  font-family: Geist, Arial, sans-serif;
-  box-sizing: border-box;
-}
-
-*:focus-visible {
-  border-radius: inherit;
-}
-
+/* ---------- Theme variables ---------- */
 :root {
   --background-color: rgb(18, 18, 28);
   --background-img: radial-gradient(
@@ -76,30 +41,29 @@ html {
     rgba(0, 12, 51, 0.3) 0%,
     transparent 100%
   );
-  --button-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --button-hover-box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15),
-    0 12px 24px rgba(0, 0, 0, 0.1);
-  --card-box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04),
-    0 4px 8px rgba(0, 0, 0, 0.04);
-  --card-hover-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1),
-    0 6px 12px rgba(0, 0, 0, 0.08);
   --button-radial-hover-gradient: radial-gradient(
     circle,
     rgba(0, 12, 51, 0.35) 0%,
     transparent 100%
   );
-
   --header-hover-gradient: radial-gradient(
     circle,
     rgba(20, 30, 80, 0.1) 0%,
     rgba(16, 16, 22, 0.1) 60%
   );
-
   --footer-hover-gradient: radial-gradient(
     circle,
     rgba(0, 12, 51, 0.35) 0%,
     transparent 100%
   );
+
+  /* shadows (shared by both themes unless overridden) */
+  --button-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --button-hover-box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15),
+    0 12px 24px rgba(0, 0, 0, 0.1);
+  --card-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.1);
+  --card-hover-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1),
+    0 6px 12px rgba(0, 0, 0, 0.08);
 
   /* dev board (hero) */
   --board-surface: rgba(18, 18, 28, 0.78);
@@ -110,9 +74,9 @@ html {
   --board-led: rgb(77, 136, 255);
   --board-led-off: rgba(255, 255, 255, 0.1);
   --board-glow: rgba(77, 136, 255, 0.45);
-  --card-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.1);
 }
 
+/* Only the values that differ from the dark theme */
 .light-theme {
   --background-color: rgb(216, 216, 230);
   --background-img: radial-gradient(
@@ -127,7 +91,7 @@ html {
     ),
     rgb(212, 214, 230);
   --border-color: rgba(140, 140, 182, 0.75);
-  --button-background-color:  linear-gradient(
+  --button-background-color: linear-gradient(
     0.07deg,
     rgba(180, 200, 255, 0.15) 0%,
     rgba(245, 248, 255, 0.35) 100%
@@ -143,7 +107,6 @@ html {
   --header-background-color: rgba(211, 210, 210, 0.5);
   --blur-button-background-color: rgb(211, 210, 210, 0.2);
   --social-icon-color: rgb(64, 64, 64);
-  --header-height: 90px;
   --tap-highlight-color: rgba(64, 64, 64, 0.15);
   --hover-gradient: linear-gradient(
     90deg,
@@ -170,14 +133,9 @@ html {
     rgba(0, 93, 223, 0.1) 0%,
     rgba(192, 200, 240, 0.2) 100%
   );
-
-  --button-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --button-hover-box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15),
-    0 12px 24px rgba(0, 0, 0, 0.1);
   --card-box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04),
     0 4px 8px rgba(0, 0, 0, 0.04);
-  --card-hover-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1),
-    0 6px 12px rgba(0, 0, 0, 0.08);
+
   /* dev board (hero) */
   --board-surface: rgba(232, 234, 246, 0.72);
   --board-chip: rgba(245, 248, 255, 0.85);
@@ -196,126 +154,40 @@ body:not(.light-theme) .light-only {
   display: none;
 }
 
-.hidden {
-  opacity: 0;
-  filter: blur(5px);
-  transform: scale(0.95);
-  transition: opacity 0.5s, filter 0.5s,
-    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+/* ---------- Base ---------- */
+* {
+  font-family: Geist, Arial, sans-serif;
+  box-sizing: border-box;
 }
 
-.show {
-  opacity: 1;
-  filter: blur(0);
-  transform: scale(1);
-  transition: opacity 0.5s, filter 0.5s,
-    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+*:focus-visible {
+  border-radius: inherit;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hidden {
-    transition: opacity 0.5s, filter 0.5s,
-      transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
 }
 
-@media (max-width: 768px) {
-  body {
-    padding: 112px 0px 0px 0px;
-  }
-
-  .hero-section,
-  .about-me,
-  .projects,
-  .skills,
-  .services,
-  footer {
-    margin: 0% 2%;
-  }
-
-  h1 {
-    font-size: 4rem;
-  }
+body {
+  color: var(--title-color);
+  min-height: 100dvh;
+  min-width: 320px;
+  margin: 0;
+  padding: 90px 0 0;
+  -webkit-tap-highlight-color: var(--tap-highlight-color);
 }
 
-@media (min-width: 769px) and (max-width: 1024px) {
-  body {
-    padding: 90px 0px 0px 0px;
-  }
-
-  .hero-section,
-  .about-me,
-  .projects,
-  .skills,
-  .services,
-  footer {
-    margin: 0px 6%;
-  }
-
-  h1 {
-    font-size: 5rem;
-  }
-}
-
-@media (min-width: 1025px) {
-  body {
-    padding: 90px 0px 0px 0px;
-  }
-
-  .hero-section,
-  .about-me,
-  .projects,
-  .skills,
-  .services,
-  footer {
-    margin: 0% 10%;
-  }
-
-  h1 {
-    font-size: 6.5rem;
-  }
-}
-
-@media (min-width: 1520px) {
-  body {
-    padding: 90px 0px 0px 0px;
-  }
-
-  .hero-section,
-  .about-me,
-  .projects,
-  .skills,
-  .services,
-  footer {
-    margin: 0% 10%;
-  }
-
-  h1 {
-    font-size: 9rem;
-  }
-}
-
-@media (min-width: 1920px) {
-  body {
-    padding: 90px 0px 0px 0px;
-  }
-
-  .hero-section,
-  .about-me,
-  .projects,
-  .skills,
-  .services,
-  footer {
-    margin: 0% 10%;
-  }
-
-  h1 {
-    font-size: 9.5rem;
-  }
-}
-
-button {
-  cursor: pointer;
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--background-img);
+  /* longhands so every gradient layer is centred/covering, not just the last */
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 h1,
@@ -349,25 +221,102 @@ p {
   max-width: 70ch;
 }
 
-.icon {
-  user-select: none;
-}
-
 a {
   text-decoration: none;
 }
 
+button {
+  cursor: pointer;
+}
+
+.icon {
+  user-select: none;
+}
+
+/* ---------- Page layout ---------- */
+.hero-section,
+.about-me,
+.projects,
+.skills,
+.services,
+footer {
+  margin: 0 10%;
+}
+
+h1 {
+  font-size: 6.5rem;
+}
+
+@media (max-width: 768px) {
+  body {
+    padding-top: 112px;
+  }
+
+  .hero-section,
+  .about-me,
+  .projects,
+  .skills,
+  .services,
+  footer {
+    margin: 0 2%;
+  }
+
+  h1 {
+    font-size: 4rem;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .hero-section,
+  .about-me,
+  .projects,
+  .skills,
+  .services,
+  footer {
+    margin: 0 6%;
+  }
+
+  h1 {
+    font-size: 5rem;
+  }
+}
+
+@media (min-width: 1520px) {
+  h1 {
+    font-size: 9rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  h1 {
+    font-size: 9.5rem;
+  }
+}
+
+/* ---------- Scroll reveal (toggled by app.js) ---------- */
+.hidden {
+  opacity: 0;
+  filter: blur(5px);
+  transform: scale(0.95);
+  transition: opacity 0.5s, filter 0.5s,
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.show {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+
+/* ---------- Shared surfaces ---------- */
 .skill-card,
 .project-card,
 .arduino-project-card,
-.editor,
 .service-card,
 footer,
 header {
   box-shadow: var(--card-box-shadow);
-  transition: box-shadow 0.3s ease-in-out;
 }
-
 
 .visit-button,
 .details-button,
@@ -375,7 +324,6 @@ header {
 .hero-button,
 .message-button,
 .email {
-  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
   box-shadow: var(--button-box-shadow);
 }
 
@@ -386,4 +334,32 @@ header {
 .message-button:hover,
 .email:hover {
   box-shadow: var(--button-hover-box-shadow);
+}
+
+/* Hover "wash": a gradient layer that fades in behind the content on hover.
+   Each component sets its own `background` and hover trigger. */
+.hero-button::before,
+.skill-card::before,
+.service-card::before,
+.project-card::before,
+.arduino-project-card::before,
+footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* keep content above the wash */
+.project-card,
+.hero-button > *,
+.skill-card > *,
+.arduino-project-card > *,
+footer > * {
+  position: relative;
+  z-index: 1;
 }

@@ -92,7 +92,6 @@
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   transition: box-shadow 0.3s ease-in-out;
-  font-family: Geist, Arial, sans-serif;
   color: var(--button-text-color);
   user-select: none;
   -webkit-user-select: none;
@@ -185,13 +184,6 @@
   color: var(--title-color);
   font-weight: 700;
   letter-spacing: 0.1em;
-}
-
-.silk-box {
-  position: absolute;
-  border: 1px dashed var(--border-color);
-  border-radius: calc(6 * var(--u));
-  pointer-events: none;
 }
 
 /* ---------- mounting holes ---------- */
@@ -503,21 +495,6 @@ button.led::after {
   height: calc(12 * var(--u));
   background: radial-gradient(circle, transparent 0 22%, var(--board-metal) 26% 44%, transparent 50%)
     0 50% / calc(25.4 * var(--u)) 100% repeat-x;
-}
-
-.oled-module .mod-labels {
-  position: absolute;
-  top: calc(2 * var(--u));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  width: calc(101.6 * var(--u));
-}
-
-.oled-module .mod-labels span {
-  flex: 1;
-  text-align: center;
-  font-size: calc(5.5 * var(--u));
 }
 
 .oled-glass {

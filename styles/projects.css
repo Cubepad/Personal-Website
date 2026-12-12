@@ -1,4 +1,6 @@
-.projects-grid, .arduino-projects-grid {
+/* ---------- Grids ---------- */
+.projects-grid,
+.arduino-projects-grid {
   max-width: 1280px;
   display: flex;
   flex-wrap: wrap;
@@ -6,12 +8,13 @@
 }
 
 .arduino-projects-grid {
-  max-width: 1280px;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);;
+  grid-template-columns: repeat(2, 1fr);
 }
 
-.project-card, .arduino-project-card {
+/* ---------- Cards ---------- */
+.project-card,
+.arduino-project-card {
   position: relative;
   display: flex;
   flex-direction: row-reverse;
@@ -20,7 +23,7 @@
   background: var(--blur-button-background-color);
   border: 1px solid var(--border-color);
   border-radius: 1.75rem;
-  transition: transform 0.3s cubic-bezier(0.2, 2.0, 0.3, 1.8);
+  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
   overflow: hidden;
 }
 
@@ -28,33 +31,13 @@
   flex-direction: column;
 }
 
-.project-card::before,
-.arduino-project-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--hover-gradient); 
-  border-radius: inherit; 
-  opacity: 0; 
-  transition: opacity 0.3s ease; 
-  z-index: 0; 
+/* hover wash (shared setup in main.css) */
+.project-card::before {
+  background: var(--hover-gradient);
 }
 
 .arduino-project-card::before {
-  background: var(--radial-hover-gradient); 
-}
-
-.project-card, .arduino-project-card > * {
-  position: relative;
-  z-index: 1; 
-}
-
-.project-info a {
-  text-decoration: none;
-  transition: all 0.3 ease;
+  background: var(--radial-hover-gradient);
 }
 
 .project-image-container {
@@ -90,6 +73,10 @@
   color: var(--text-color);
 }
 
+.project-text {
+  padding: 1rem;
+}
+
 .project-title {
   font-size: 1.5rem;
   font-weight: 600;
@@ -103,10 +90,6 @@
   color: var(--text-color);
   margin-bottom: 0.5rem;
   text-wrap: pretty;
-}
-
-.project-text {
-  padding: 1rem;
 }
 
 .tech-stack {
@@ -124,39 +107,34 @@
   font-size: 0.875rem;
 }
 
-.visit-button, .details-button {
-  font-size: 1rem;
+/* ---------- Buttons ---------- */
+.visit-button,
+.details-button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  font-weight: 500;
   gap: 0.375rem;
+  width: 100%;
   padding: 0.5rem 1rem;
+  font-size: 1rem;
+  font-weight: 500;
   background: var(--button-background-color);
   color: var(--button-text-color);
   border-radius: 1rem;
   border: 1px solid var(--border-color);
-  width: 100%;
   transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8),
-              background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
-  position: relative;
+    background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.visit-button svg, .details-button svg {
-  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
-  transform: translateX(0);
-}
-
-.visit-button:hover, .details-button:hover {
+.visit-button:hover,
+.details-button:hover {
   transform: translateY(-3px);
   background-color: var(--button-hover);
 }
 
-.visit-button:hover svg, .details-button:hover svg {
-  transform: translateX(5px);
-}
-
-.visit-button:active, .details-button:active {
+.visit-button:active,
+.details-button:active {
   color: var(--title-color);
   transform: translateY(0);
 }
@@ -174,7 +152,8 @@
   border-radius: 1.25rem;
   font-weight: 500;
   border: 1px solid var(--border-color);
-  transition: transform 0.3s cubic-bezier(0.2, 2.0, 0.3, 1.8), color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8), color 0.3s ease,
+    background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .cta-button:hover {
@@ -182,22 +161,27 @@
   transform: translateY(-3px);
 }
 
-.cta-button svg {
-  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
-  transform: translateX(0);
-}
-
-.cta-button:hover svg {
-  transform: translateX(5px);
-}
-
 .cta-button:active {
   transform: translate(0px);
 }
 
+/* arrow icons nudge right on hover */
+.visit-button svg,
+.details-button svg,
+.cta-button svg {
+  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
+}
 
+.visit-button:hover svg,
+.details-button:hover svg,
+.cta-button:hover svg {
+  transform: translateX(5px);
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 768px) {
-  .projects-grid, .arduino-projects-grid {
+  .projects-grid,
+  .arduino-projects-grid {
     padding: 0 1rem;
   }
 
@@ -210,18 +194,16 @@
     gap: 0;
   }
 
-  .cta-button:hover {
-    transform: none;
-  }
-
   .project-image {
     filter: grayscale(0%);
   }
 
-  .visit-button:active, .details-button:active {
-    transform: scale(0.95);
+  .cta-button:hover {
+    transform: none;
   }
 
+  .visit-button:active,
+  .details-button:active,
   .cta-button:active {
     transform: scale(0.95);
   }
@@ -233,22 +215,17 @@
   }
 
   .project-card:hover::before,
-  .arduino-project-card:hover::before,
-  .visit-button:hover::before {
-    opacity: 1; 
+  .arduino-project-card:hover::before {
+    opacity: 1;
   }
 
-  
-  .visit-button:hover, .details-button:hover {
+  .visit-button:hover,
+  .details-button:hover {
     color: var(--title-color);
   }
 }
 
-@media (min-width: 1921px) {
-  .projects-grid, .arduino-projects-grid {
-    max-width: 1280px;
-  }
-}
+/* ---------- Hardware project modal ---------- */
 .modal {
   position: fixed;
   inset: 0;
@@ -256,11 +233,10 @@
   flex-direction: column-reverse;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0);
   z-index: 1;
   padding: 1.5rem;
   pointer-events: none;
-  transition: background 0.3s ease, backdrop-filter 0.3s ease;
+  transition: backdrop-filter 0.3s ease;
 }
 
 .modal.active {
@@ -280,10 +256,9 @@
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
   opacity: 0;
   transform: translateY(20px);
-  transition: transform 0.35s cubic-bezier(0.2, 2.0, 0.3, 1.8),
-              opacity 0.25s ease;
+  transition: transform 0.35s cubic-bezier(0.2, 2, 0.3, 1.8),
+    opacity 0.25s ease;
 }
-
 
 .modal.active .modal-content {
   opacity: 1;
@@ -307,16 +282,30 @@
   border: 1px solid var(--border-color);
   border-radius: 0.8rem;
   box-shadow: var(--button-box-shadow);
-  cursor: pointer;
   transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.7, 1),
-              background-color 0.3s ease;
-  backdrop-filter: saturate(500%);              
+    background-color 0.3s ease;
+  backdrop-filter: saturate(500%);
 }
 
 .modal-close:hover {
   transform: rotate(90deg);
 }
 
+.modal-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--title-color);
+}
+
+.modal-description {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-color);
+  text-wrap: pretty;
+}
+
+/* ---------- Modal gallery ---------- */
 .modal-gallery {
   position: relative;
   /* reserve the image's space up front so nothing jumps when it loads */
@@ -356,12 +345,28 @@
   to { background-position: -125% 0; }
 }
 
+.gallery-main-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.35s ease;
+}
+
+.gallery-main-image.is-changing,
+.modal-gallery.is-loading .gallery-main-image {
+  opacity: 0;
+  transform: translateX(1rem);
+  filter: blur(2px);
+}
+
 .gallery-controls {
   display: flex;
-  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  
   margin: 1rem auto 0.5rem;
 }
 
@@ -377,11 +382,11 @@
   border: 1px solid var(--border-color);
   border-radius: 1rem;
   box-shadow: var(--button-box-shadow);
-  cursor: pointer;
   transition: background-color 0.3s, box-shadow 0.3s ease;
 }
 
-.gallery-prev svg, .gallery-next svg {
+.gallery-prev svg,
+.gallery-next svg {
   transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
 }
 
@@ -399,58 +404,7 @@
   transform: translateX(3px);
 }
 
-.gallery-thumbnails {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding-bottom: 0.25rem;
-}
-
-.gallery-thumbnails img {
-  flex: 0 0 auto;
-  width: 5rem;
-  height: 5rem;
-  object-fit: cover;
-  border-radius: 0.65rem;
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-  opacity: 0.5;
-  filter: grayscale(60%);
-  transition: opacity 0.3s ease, filter 0.3s ease, transform 0.3s ease;
-  box-shadow: var(--button-box-shadow);
-}
-
-.gallery-thumbnails img:hover {
-  opacity: 0.85;
-}
-
-.gallery-thumbnails img.active {
-  opacity: 1;
-  filter: grayscale(0%);
-  transform: translateY(-2px);
-  box-shadow: var(--button-hover-box-shadow);
-}
-
-.gallery-main-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition:
-        opacity 0.25s ease,
-        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.35s ease;
-}
-
-.gallery-main-image.is-changing,
-.modal-gallery.is-loading .gallery-main-image {
-    opacity: 0;
-    transform: translateX(1rem);
-    filter: blur(2px);
-}
-
 .gallery-dots {
-  transform: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -477,10 +431,9 @@
   opacity: 0.4;
   border: none;
   padding: 0;
-  cursor: pointer;
   transition: width 0.3s cubic-bezier(0.2, 2, 0.3, 1.8),
-              opacity 0.3s ease,
-              background-color 0.3s ease;
+    opacity 0.3s ease,
+    background-color 0.3s ease;
 }
 
 .gallery-dots .dot:hover {
@@ -491,21 +444,6 @@
   width: 1.75rem; /* the "stretched pill" effect */
   opacity: 1;
   background: var(--title-color);
-}
-
-.modal-title {
-  margin-top: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--title-color);
-}
-
-.modal-description {
-  margin-top: 0.5rem;
-  font-size: 1rem;
-  line-height: 1.6;
-  color: var(--text-color);
-  text-wrap: pretty;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,34 +8,9 @@ footer {
   overflow: hidden;
 }
 
+/* hover wash (shared setup in main.css) */
 footer::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--footer-hover-gradient); /* The gradient background */
-  border-radius: inherit; /* Match parent’s border-radius */
-  opacity: 0; /* Start invisible */
-  transition: opacity 0.3s ease; /* Smooth opacity transition */
-  z-index: 0; /* Place it below the card content */
-}
-
-footer > * {
-  position: relative;
-  z-index: 1;
-}
-
-.connect {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  margin-bottom: 1.5rem;
-}
-
-.email h4 {
-  font-weight: normal;
+  background: var(--footer-hover-gradient);
 }
 
 .info h2 {
@@ -46,6 +21,11 @@ footer > * {
   border: 1px var(--border-color) solid;
   border-radius: 1rem;
   width: 100%;
+}
+
+.message-text span {
+  font-size: 1.625rem;
+  display: block;
 }
 
 .message-button,
@@ -71,11 +51,6 @@ footer > * {
   transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
 }
 
-.message-text span {
-  font-size: 1.625rem;
-  display: block;
-}
-
 .email:active,
 .message-button:active {
   background: var(--button-hover);
@@ -83,24 +58,19 @@ footer > * {
   transform: scale(0.95);
 }
 
+.email h4 {
+  font-weight: normal;
+}
 
+.connect {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 1.5rem;
+}
 
 .connect h3 {
-  margin: 0.25rem 0rem;
-}
-
-.social-icon {
-  color: var(--social-icon-color);
-  transition: all 0.15s;
-  display: block;
-  font-size: 2rem;
-  cursor: pointer;
-}
-
-.social-section a {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  margin: 0.25rem 0;
 }
 
 .connect-section {
@@ -112,6 +82,61 @@ footer > * {
 .social-section {
   display: flex;
   gap: 1.375rem;
+}
+
+.social-section a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.social-icon {
+  color: var(--social-icon-color);
+  transition: all 0.15s;
+  display: block;
+  font-size: 2rem;
+  cursor: pointer;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 600px) {
+  .connect-section {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .message-button {
+    margin: 0.75rem 0;
+  }
+
+  .social-section {
+    justify-content: space-around;
+    margin: 0 0.625rem;
+    width: -webkit-fill-available;
+  }
+}
+
+@media (min-width: 600px) {
+  .message-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .message-button,
+  .email {
+    border-radius: 1rem;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 768px) {
+  .message-button {
+    padding: 0.625rem 0.75rem;
+  }
 }
 
 @media (min-width: 769px) {
@@ -134,67 +159,10 @@ footer > * {
   .social-icon:hover {
     color: var(--title-color);
   }
-}
-
-@media (max-width: 600px) {
-  .connect-section {
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .message-button {
-    margin: 0.75rem 0rem;
-  }
-
-  .social-section {
-    justify-content: space-around;
-    margin: 0rem 0.625rem;
-    width: -webkit-fill-available;
-  }
-
-  .message-button,
-  .email {
-    border-radius: 1rem;
-  }
-}
-
-@media (min-width: 600px) and (max-width: 768px) {
-  .message-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .message-button {
-    padding: 0.625rem 0.75rem;
-  }
-
-  .message-button,
-  .email {
-    border-radius: 1rem;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .message-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
 
   .message-button,
   .email {
     padding: 0.75rem;
-  }
-
-  .info h2 {
-    font-size: 2.375rem;
-  }
-
-  .message-text span {
-    font-size: 1.75rem;
   }
 
   .email h4 {
@@ -206,22 +174,21 @@ footer > * {
   }
 }
 
-@media (min-width: 1025px) and (max-width: 1920px) {
+@media (min-width: 769px) and (max-width: 1024px) {
+  .info h2 {
+    font-size: 2.375rem;
+  }
+
+  .message-text span {
+    font-size: 1.75rem;
+  }
+}
+
+@media (min-width: 1025px) {
   footer {
     width: 70%;
     max-width: 1020px;
     margin: 0 auto 1.75rem;
-  }
-
-  .message-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .message-button,
-  .email {
-    padding: 0.75rem;
   }
 
   .info h2 {
@@ -231,14 +198,6 @@ footer > * {
   .message-text span {
     font-size: 2.25rem;
   }
-
-  .email h4 {
-    font-size: 1rem;
-  }
-
-  .connect {
-    font-size: 1.5rem;
-  }
 }
 
 @media (min-width: 1921px) {
@@ -246,13 +205,6 @@ footer > * {
     padding: 1.25rem 1.5rem;
     width: 60%;
     max-width: 1280px;
-    margin: 0 auto 1.75rem;
-  }
-
-  .message-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
   }
 
   .message-button,

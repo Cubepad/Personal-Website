@@ -4,9 +4,10 @@
   margin-bottom: 10rem;
 }
 
+/* ---------- Hero ---------- */
 .hero-section {
   border-radius: 20px;
-  padding: 1rem 0rem 11rem;
+  padding: 1rem 0 11rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -38,30 +39,16 @@
   padding: 0.75rem 1.5rem;
   color: var(--button-text-color);
   font-size: 1.5rem;
-  transition: transform 0.3s cubic-bezier(0.2, 2.0, 0.3, 1.8), color 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8), color 0.3s ease;
   letter-spacing: -0.035em;
   font-weight: 700;
   position: relative;
   overflow: hidden;
 }
 
+/* hover wash (shared setup in main.css) */
 .hero-button::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--button-radial-hover-gradient); 
-  border-radius: inherit; 
-  opacity: 0; 
-  transition: opacity 0.3s ease; 
-  z-index: 0; 
-}
-
-.hero-button > * {
-  position: relative;
-  z-index: 1; 
+  background: var(--button-radial-hover-gradient);
 }
 
 .hero-button:hover {
@@ -70,7 +57,7 @@
 }
 
 .hero-button:hover::before {
-  opacity: 1; 
+  opacity: 1;
 }
 
 .hero-button:active {
@@ -86,30 +73,7 @@
   position: relative;
 }
 
-
-.hero-image {
-  width: 100%;
-  height: 100%;
-}
-
-.about-me-text-div div,
-.about-me-text p,
-.img-container {
-  border-radius: 1.25rem;
-  padding: 0.75rem 1rem;
-  transition: all 0.3s;
-}
-
-.about-me p {
-  text-wrap: pretty;
-}
-
-.about-me p,
-.projects p,
-.about-me-text-div h4 {
-  color: var(--text-color);
-}
-
+/* ---------- Section headings ---------- */
 .about-me .subheading,
 .projects .subheading,
 .skills .subheading,
@@ -132,11 +96,6 @@
   margin-bottom: 2.25rem;
 }
 
-.about-me-icon {
-  font-size: 2.375rem;
-  user-select: none;
-}
-
 .services,
 .projects {
   display: flex;
@@ -146,13 +105,91 @@
 }
 
 .services {
-  padding: 4rem 0rem 12rem;
+  padding: 4rem 0 12rem;
 }
 
 .projects {
-  padding: 4rem 0rem 8rem;
+  padding: 4rem 0 8rem;
 }
 
+.about-me p,
+.projects p,
+.about-me-text-div h4 {
+  color: var(--text-color);
+}
+
+/* ---------- About me ---------- */
+.about-me {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16rem 0 14rem;
+}
+
+.about-me p {
+  text-wrap: pretty;
+}
+
+.about-me-icon {
+  font-size: 2.375rem;
+  user-select: none;
+}
+
+.about-me-flexbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+}
+
+.about-me-text-div div,
+.about-me-text p,
+.img-container {
+  border-radius: 1.25rem;
+  padding: 0.75rem 1rem;
+  transition: all 0.3s;
+}
+
+.img-container {
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+}
+
+.placeholder-img {
+  height: 172px;
+  width: auto;
+}
+
+.about-me-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.about-me-text-div {
+  display: flex;
+  gap: 1.25rem;
+  justify-content: space-around;
+}
+
+.about-me-text-div div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 0.5rem;
+  padding: 1.25rem 1rem;
+  max-width: 40%;
+}
+
+.about-me-text-div h4 {
+  text-align: center;
+  font-weight: normal;
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 380px) {
   .about-me,
   .projects,
@@ -163,22 +200,22 @@
 
 @media (max-width: 768px) {
   .hero-section {
-    padding: 0rem 0rem 12rem;
-    flex-direction: column;
+    padding: 0 0 12rem;
     text-align: center;
-    justify-content: center;
-    align-items: center;
+  }
+
+  .hero-section h2 {
+    padding: 0 8%;
+    max-width: 32ch;
   }
 
   .hero-button:active {
     transform: scale(0.95);
   }
 
-  .hero-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
+  .hero-button:hover {
+    transform: none;
+    color: var(--button-text-color);
   }
 
   .hero-image-container {
@@ -186,79 +223,38 @@
     margin: 0 1.25rem;
   }
 
-  .hero-button:hover {
-    transform: none;
-    color: var(--button-text-color);
-    background: var(--button-background-color);
-  }
-
-  .hero-image-container:hover{
-    transform: none;
+  .about-me {
+    padding: 14rem 0 6rem;
   }
 
   .about-me-flexbox {
-    display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 1.5rem;
   }
 
-  .placeholder-img {
-    height: 148px;
-    width: auto;
-  }
-
   .img-container {
-    display: flex;
-    align-items: center;
     justify-content: center;
     padding: 0;
     margin-top: 1rem;
   }
 
-  .hero-section h2 {
-    padding: 0% 8%;
-    max-width: 32ch;
-  }
-
-  .about-me {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 14rem 0rem 6rem;
-  }
-
-  .about-me-text {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
+  .placeholder-img {
+    height: 148px;
   }
 
   .about-me-text-div {
-    display: flex;
-    gap: 1.25rem;
     justify-content: center;
   }
 
   .about-me-text-div div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border-radius: 1.25rem;
-    flex: 1;
-    gap: 0.5rem;
     padding: 0.75rem 0.5rem;
+    max-width: none;
   }
+}
 
-  .about-me-text-div h4 {
-    text-align: center;
-    font-weight: normal;
-  }
-
-  .skills {
-    padding: 6rem 0rem;
+@media (min-width: 769px) {
+  .about-me p {
+    align-self: center;
   }
 }
 
@@ -271,116 +267,22 @@
     flex: 3;
   }
 
-  .about-me-flexbox {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2.5rem;
-  }
-
-  .placeholder-img {
-    height: 172px;
-    width: auto;
-  }
-
   .img-container {
-    display: flex;
-    align-items: center;
     padding: 2rem;
-  }
-
-  .about-me {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 16rem 0rem 14rem;
-  }
-
-  .about-me-text {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .about-me-text-div {
-    display: flex;
-    gap: 1.25rem;
-    justify-content: space-around;
   }
 
   .about-me-text-div h3 {
     font-size: 1.5rem;
   }
 
-  .about-me-text-div div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border-radius: 20px;
-    flex: 1;
-    gap: 0.5rem;
-    padding: 1.25rem 1rem;
-    max-width: 40%;
-  }
-
-  .about-me p {
-    align-self: center;
-  }
-
   .about-me-text-div h4 {
-    text-align: center;
-    font-weight: normal;
     font-size: 0.875rem;
   }
 }
 
-@media (min-width: 1025px) and (max-width: 1920px) {
-  .about-me-flexbox {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2.5rem;
-  }
-
-  .placeholder-img {
-    height: 172px;
-    width: auto;
-  }
-
-  .img-container {
-    display: flex;
-    align-items: center;
-    padding: 1rem;
-  }
-
+@media (min-width: 1025px) {
   .about-me {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 18rem 0rem 12rem;
-  }
-
-  .about-me-text {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .about-me-text-div {
-    display: flex;
-    gap: 1.25rem;
-    justify-content: space-around;
-  }
-
-  .about-me-text-div h3 {
-    font-size: 2rem;
-  }
-
-  .about-me-text-div h4 {
-    text-align: center;
-    font-size: 1.125rem;
-    font-weight: normal;
+    padding: 18rem 0 12rem;
   }
 
   .about-me .subheading,
@@ -395,16 +297,12 @@
     max-width: 38ch;
   }
 
-  .about-me-text-div div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border-radius: 20px;
-    flex: 1;
-    gap: 0.5rem;
-    padding: 1.25rem 1rem;
-    max-width: 40%;
+  .about-me-text-div h3 {
+    font-size: 2rem;
+  }
+
+  .about-me-text-div h4 {
+    font-size: 1.125rem;
   }
 
   .about-me-text p {
@@ -414,57 +312,12 @@
   .about-me p {
     padding: 1.25rem 1.5rem;
     width: 90%;
-    align-self: center;
   }
 }
 
 @media (min-width: 1921px) {
-  .about-me-flexbox {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2.5rem;
-  }
-
-  .placeholder-img {
-    height: 172px;
-    width: auto;
-  }
-
-  .img-container {
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    padding: 1rem;
-  }
-
   .about-me {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 16rem 0rem 14rem;
-  }
-
-  .about-me-text {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .about-me-text-div {
-    display: flex;
-    gap: 1.25rem;
-    justify-content: space-around;
-  }
-
-  .about-me-text-div h3 {
-    font-size: 2.25rem;
-  }
-
-  .about-me-text-div h4 {
-    text-align: center;
-    font-size: 1.375rem;
-    font-weight: normal;
+    padding: 16rem 0 14rem;
   }
 
   .about-me .subheading,
@@ -474,33 +327,20 @@
     font-size: 4rem;
   }
 
-  .about-me-text-div div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border-radius: 20px;
-    flex: 1;
-    gap: 0.5rem;
-    padding: 1.25rem 1rem;
-    max-width: 40%;
+  .hero-section h2 {
+    font-size: 2.5rem;
+  }
+
+  .about-me-text-div h3 {
+    font-size: 2.25rem;
+  }
+
+  .about-me-text-div h4 {
+    font-size: 1.375rem;
   }
 
   .projects p,
   .about-me-text p {
     font-size: 1.5rem;
   }
-
-  .hero-section h2 {
-    font-size: 2.5rem;
-    max-width: 38ch;
-  }
-
-  .about-me p {
-    padding: 1.25rem 1.5rem;
-    width: 90%;
-    align-self: center;
-  }
 }
-
-

@@ -93,6 +93,7 @@ function initProjectModal(data) {
   const modalImage = modal.querySelector(".gallery-main-image");
   const modalTitle = modal.querySelector(".modal-title");
   const modalDesc = modal.querySelector(".modal-description");
+  const modalTech = modal.querySelector(".modal-tech");
   const prevBtn = modal.querySelector(".gallery-prev");
   const nextBtn = modal.querySelector(".gallery-next");
   const closeBtn = modal.querySelector(".modal-close");
@@ -101,6 +102,8 @@ function initProjectModal(data) {
   let currentImages = [];
   let currentIndex = 0;
   let transitionTimeout = null;
+  let returnFocus = null;
+  const isOpen = () => modal.classList.contains("active");
 
   const gallery = modal.querySelector(".modal-gallery");
   let loadToken = 0;
@@ -150,6 +153,8 @@ function initProjectModal(data) {
     currentImages = project.images;
     modalTitle.textContent = project.title;
     modalDesc.textContent = project.description;
+    modalTech.innerHTML = techStack(project.tech);
+    modal.classList.toggle("single", currentImages.length < 2);
 
     modalDots.innerHTML = currentImages
       .map((_, i) => `<button type="button" class="dot" data-i="${i}" aria-label="Go to image ${i + 1}"></button>`)
@@ -160,21 +165,20 @@ function initProjectModal(data) {
 
     modalImage.removeAttribute("src");
     showImage(0, true);
-    modal.classList.remove("hidden");
-    void modal.offsetWidth;
+    modal.querySelector(".modal-content").scrollTop = 0;
     modal.classList.add("active");
     document.body.style.overflow = "hidden";
+
+    // move focus into the dialog, and remember where to return it
+    returnFocus = document.activeElement;
+    closeBtn.focus({ preventScroll: true });
   }
 
   function closeModal() {
+    if (!isOpen()) return;
     modal.classList.remove("active");
     document.body.style.overflow = "";
-    // Only hide if it wasn't reopened before the fade-out finished
-    modal.addEventListener(
-      "transitionend",
-      () => !modal.classList.contains("active") && modal.classList.add("hidden"),
-      { once: true }
-    );
+    returnFocus?.focus({ preventScroll: true });
   }
 
   document.addEventListener("click", (e) => {
@@ -196,7 +200,12 @@ function initProjectModal(data) {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+    if (!isOpen()) return;
+    if (e.key === "Escape") closeModal();
+    else if (currentImages.length > 1 && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      showImage(currentIndex + (e.key === "ArrowLeft" ? -1 : 1));
+    }
   });
 }
 

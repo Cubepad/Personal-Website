@@ -225,97 +225,123 @@
   }
 }
 
-/* ---------- Hardware project modal ---------- */
+/* ---------- Hardware project modal ----------
+   Desktop: gallery on the left, details on the right.
+   Narrow screens: stacked. Open state is the .active class (project.js). */
 .modal {
   position: fixed;
   inset: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
+  z-index: 200;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* keep the dialog within the viewport */
+  place-items: center;
   padding: 1.5rem;
-  pointer-events: none;
-  transition: backdrop-filter 0.3s ease;
+  background: rgba(8, 9, 12, 0.45);
+  backdrop-filter: blur(6px) saturate(120%);
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
 }
 
 .modal.active {
-  pointer-events: auto;
-  backdrop-filter: blur(2px) saturate(75%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s ease;
 }
 
 .modal-content {
   position: relative;
-  max-width: 1100px;
-  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+  gap: 0.75rem;
+  width: min(100%, 1180px);
+  max-height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.75rem;
   background: var(--background-img);
   border: 1px solid var(--border-color);
   border-radius: 1.75rem;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-  opacity: 0;
-  transform: translateY(20px);
-  transition: transform 0.35s cubic-bezier(0.2, 2, 0.3, 1.8),
-    opacity 0.25s ease;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  transform: translateY(16px) scale(0.98);
+  transition: transform 0.4s cubic-bezier(0.2, 1.4, 0.3, 1);
 }
 
 .modal.active .modal-content {
-  opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: none;
+}
+
+/* shared look for the floating glass controls */
+.modal-close,
+.gallery-nav,
+.gallery-dots {
+  border: 1px solid var(--border-color);
+  background: var(--header-background-color);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  box-shadow: var(--button-box-shadow);
+}
+
+.modal-close,
+.gallery-nav {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--button-text-color);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.modal-close:focus-visible,
+.gallery-nav:focus-visible,
+.gallery-dots .dot:focus-visible {
+  outline: 2px solid var(--board-led);
+  outline-offset: 2px;
 }
 
 .modal-close {
   position: absolute;
-  top: 1.25rem;
-  right: 1.25rem;
+  top: 1rem;
+  right: 1rem;
   z-index: 2;
-  width: 2.25rem;
-  height: 2.25rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  line-height: 1;
-  background: var(--background-color);
-  color: var(--button-text-color);
-  border: 1px solid var(--border-color);
-  border-radius: 0.8rem;
-  box-shadow: var(--button-box-shadow);
-  transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.7, 1),
-    background-color 0.3s ease;
-  backdrop-filter: saturate(500%);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.875rem;
+  transition: color 0.3s ease, transform 0.5s cubic-bezier(0.3, 1.5, 0.7, 1);
 }
 
 .modal-close:hover {
-  transform: rotate(90deg);
-}
-
-.modal-title {
-  font-size: 1.5rem;
-  font-weight: 600;
   color: var(--title-color);
-}
-
-.modal-description {
-  margin-top: 0.5rem;
-  font-size: 1rem;
-  line-height: 1.6;
-  color: var(--text-color);
-  text-wrap: pretty;
+  transform: rotate(90deg);
 }
 
 /* ---------- Modal gallery ---------- */
 .modal-gallery {
   position: relative;
-  /* reserve the image's space up front so nothing jumps when it loads */
+  align-self: start;
   aspect-ratio: 16 / 9;
-  max-height: 62dvh;
-  margin-inline: auto; /* stays centred when the height cap narrows it */
-  border-radius: 1rem;
+  border-radius: 1.125rem;
   overflow: hidden;
   border: 1px solid var(--border-color);
-  background: var(--button-background-color);
+  background: var(--button-background-color), var(--background-color);
+}
+
+.gallery-main-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.35s ease;
+}
+
+.gallery-main-image.is-changing,
+.modal-gallery.is-loading .gallery-main-image {
+  opacity: 0;
+  transform: translateX(1rem);
+  filter: blur(2px);
 }
 
 /* soft shimmer while an image is loading */
@@ -345,95 +371,58 @@
   to { background-position: -125% 0; }
 }
 
-.gallery-main-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition:
-    opacity 0.25s ease,
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.35s ease;
+/* prev / next arrows, overlaid on the image edges */
+.gallery-nav {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  transition: color 0.3s ease, transform 0.3s cubic-bezier(0.2, 2, 0.3, 1);
 }
 
-.gallery-main-image.is-changing,
-.modal-gallery.is-loading .gallery-main-image {
-  opacity: 0;
-  transform: translateX(1rem);
-  filter: blur(2px);
+.gallery-prev {
+  left: 0.75rem;
 }
 
-.gallery-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 1rem auto 0.5rem;
-}
-
-.gallery-prev,
 .gallery-next {
-  padding: 0.5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  background: var(--button-background-color);
-  color: var(--button-text-color);
-  border: 1px solid var(--border-color);
-  border-radius: 1rem;
-  box-shadow: var(--button-box-shadow);
-  transition: background-color 0.3s, box-shadow 0.3s ease;
+  right: 0.75rem;
 }
 
-.gallery-prev svg,
-.gallery-next svg {
-  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
+.gallery-nav:hover {
+  color: var(--title-color);
+  transform: scale(1.08);
 }
 
-.gallery-prev:hover,
-.gallery-next:hover {
-  background-color: var(--button-hover);
-  box-shadow: var(--button-hover-box-shadow);
+.gallery-nav:active {
+  transform: scale(0.92);
 }
 
-.gallery-prev:hover svg {
-  transform: translateX(-3px);
-}
-
-.gallery-next:hover svg {
-  transform: translateX(3px);
-}
-
+/* position dots, overlaid at the bottom of the image */
 .gallery-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  translate: -50% 0;
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 1rem 1.5rem;
-  background: var(--button-background-color);
-  border: 1px solid var(--border-color);
-  border-radius: 1.25rem;
-  width: fit-content;
-  box-shadow: var(--button-box-shadow);
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.gallery-dots:hover {
-  background: var(--button-hover);
-  box-shadow: var(--button-hover-box-shadow);
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
 }
 
 .gallery-dots .dot {
   width: 0.5rem;
   height: 0.5rem;
-  border-radius: 999px;
-  background: var(--text-color);
-  opacity: 0.4;
-  border: none;
   padding: 0;
-  transition: width 0.3s cubic-bezier(0.2, 2, 0.3, 1.8),
-    opacity 0.3s ease,
-    background-color 0.3s ease;
+  border: none;
+  border-radius: 999px;
+  background: var(--title-color);
+  opacity: 0.35;
+  transition: width 0.3s cubic-bezier(0.2, 2, 0.3, 1.8), opacity 0.3s ease;
 }
 
 .gallery-dots .dot:hover {
@@ -441,13 +430,138 @@
 }
 
 .gallery-dots .dot.active {
-  width: 1.75rem; /* the "stretched pill" effect */
+  width: 1.5rem; /* the "stretched pill" effect */
   opacity: 1;
-  background: var(--title-color);
+}
+
+/* nothing to browse with a single image */
+.modal.single .gallery-nav,
+.modal.single .gallery-dots,
+.modal.single .hint-browse {
+  display: none;
+}
+
+/* ---------- Modal details ---------- */
+.modal-details {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  /* top/right line the eyebrow up with the close button */
+  padding: 0.25rem 0.25rem 0.5rem 0.5rem;
+}
+
+.modal-eyebrow {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-right: 3rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-color);
+}
+
+.modal-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--title-color);
+}
+
+.modal-description {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text-color);
+  text-wrap: pretty;
+}
+
+.modal-hint {
+  display: none; /* shown below for keyboard + mouse devices */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.8125rem;
+  color: var(--text-color);
+}
+
+.modal-hint kbd {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0.125rem 0.375rem;
+  margin-right: 0.125rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.375rem;
+  background: var(--button-background-color);
+  font-family: inherit;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--title-color);
+}
+
+/* keyboard hints only make sense with a keyboard + mouse */
+@media (hover: hover) and (pointer: fine) {
+  .modal-hint {
+    display: flex;
+  }
+}
+
+/* ---------- Large screens: give the gallery more room ---------- */
+@media (min-width: 1600px) {
+  .modal-content {
+    width: min(100%, 1400px);
+  }
+
+  .modal-title {
+    font-size: 2rem;
+  }
+
+  .modal-description {
+    font-size: 1.0625rem;
+  }
+}
+
+/* ---------- Narrow screens: stack gallery and details ---------- */
+@media (max-width: 860px) {
+  .modal {
+    padding: 0.75rem;
+  }
+
+  .modal-content {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 1.5rem;
+  }
+
+  .modal-details {
+    gap: 0.75rem;
+    padding: 0.25rem 0.5rem 0.5rem;
+  }
+
+  .modal-eyebrow {
+    min-height: auto;
+    padding-right: 0;
+  }
+
+  .modal-title {
+    font-size: 1.5rem;
+  }
+
+  .gallery-nav {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .modal-gallery::after {
     animation: none;
+  }
+
+  .modal-content {
+    transition: none;
   }
 }

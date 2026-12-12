@@ -321,7 +321,7 @@
 
       <!-- Modal markup — check this matches what you already have on the page.
           The important part is that the class names line up with the selectors above. -->
-      <div id="project-modal" class="modal hidden">
+      <div id="project-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-content">
           <button type="button" class="modal-close" aria-label="Close">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-x">
@@ -333,27 +333,33 @@
 
           <div class="modal-gallery">
             <img class="gallery-main-image" src="" alt="" />
-          </div>
-
-          <div class="gallery-controls">
-            <button type="button" class="gallery-prev" aria-label="Previous image">
+            <button type="button" class="gallery-nav gallery-prev" aria-label="Previous image">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-left">
                 <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
                 <path d="M15 6l-6 6l6 6"></path>
               </svg>
             </button>
-            <div class="gallery-dots"></div>
-            <button type="button" class="gallery-next" aria-label="Next image">
+            <button type="button" class="gallery-nav gallery-next" aria-label="Next image">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-right">
                 <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
                 <path d="M9 6l6 6l-6 6"></path>
               </svg>
             </button>
+            <div class="gallery-dots"></div>
           </div>
 
-          <h3 class="modal-title"></h3>
-          <p class="modal-description"></p>
+          <div class="modal-details">
+            <span class="modal-eyebrow">Hardware project</span>
+            <h3 class="modal-title" id="modal-title"></h3>
+            <p class="modal-description"></p>
+            <div class="tech-stack modal-tech"></div>
+            <div class="modal-hint" aria-hidden="true">
+              <span class="hint-browse"><kbd>&larr;</kbd><kbd>&rarr;</kbd> browse</span>
+              <span><kbd>Esc</kbd> close</span>
+            </div>
+          </div>
         </div>
+      </div>
     </main>
 
     <footer class="hidden" id="contact">

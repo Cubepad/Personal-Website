@@ -28,7 +28,7 @@ function renderSoftwareProjects(list, containerId) {
   const limit = Number(container.dataset.limit) || list.length;
   const items = list.slice(0, limit);
 
-  container.innerHTML = items.map(p => {
+  container.innerHTML = items.map((p, i) => {
     const image = `<img src="${p.image}" class="project-image" alt="${p.imageAlt}" />`;
 
     const imageBlock = p.url
@@ -43,10 +43,11 @@ function renderSoftwareProjects(list, containerId) {
       : "";
 
     return `
-      <div class="project-card">
+      <div class="project-card" style="--i:${i}">
         <div class="project-image-container">${imageBlock}</div>
         <div class="project-info">
           <div class="project-text">
+            <span class="project-index" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
             <h3 class="project-title">${p.title}</h3>
             <p>${p.description}</p>
             <div class="tech-stack">
@@ -64,8 +65,8 @@ function renderHardwareProjects(data, containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  container.innerHTML = Object.entries(data).map(([key, p]) => `
-    <div class="arduino-project-card">
+  container.innerHTML = Object.entries(data).map(([key, p], i) => `
+    <div class="arduino-project-card" style="--i:${i}">
       <div class="project-image-container">
         <img src="${p.images[0]}" class="project-image" alt="${p.title} thumbnail" />
       </div>
@@ -209,8 +210,52 @@ function initProjectModal(data) {
   });
 }
 
+// Stacking cards: on desktop each software card sticks under the header and the
+// next one slides over it (styles in projects.css). Here we measure how much of
+// each card is covered and expose it as --stack (0-1), which shrinks and dims it.
+function initProjectStack() {
+  const grids = [...document.querySelectorAll(".projects-grid")];
+  if (!grids.length) return;
+
+  const stackingOn = matchMedia("(min-width: 769px) and (min-height: 640px)");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let queued = false;
+
+  function update() {
+    queued = false;
+    const active = stackingOn.matches && !reduceMotion.matches;
+    for (const grid of grids) {
+      const box = grid.getBoundingClientRect();
+      if (active && (box.bottom < 0 || box.top > innerHeight)) continue; // off-screen
+      const cards = [...grid.children];
+      cards.forEach((card, i) => {
+        const next = cards[i + 1];
+        let covered = 0;
+        if (active && next) {
+          const gap = next.getBoundingClientRect().top - card.getBoundingClientRect().top;
+          covered = Math.min(Math.max(1 - gap / card.offsetHeight, 0), 1);
+        }
+        card.style.setProperty("--stack", covered.toFixed(3));
+      });
+    }
+  }
+
+  const schedule = () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
+  };
+
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", schedule);
+  stackingOn.addEventListener("change", schedule);
+  update();
+}
+
 // ---------- RUN ----------
 // Loaded with `defer` after project-data.js, so the DOM and data are both ready.
 renderSoftwareProjects(softwareProjects, "projects-grid");
 renderHardwareProjects(hardwareProjects, "arduino-projects-grid");
 initProjectModal(hardwareProjects);
+initProjectStack();

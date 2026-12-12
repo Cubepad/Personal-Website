@@ -132,8 +132,9 @@ a:has(.logo-container) {
   border-radius: 1rem;
   border: 1px var(--border-color) solid;
   transition:
-    background-color 0.3s,
-    box-shadow 0.3s;
+    background-color var(--dur),
+    box-shadow var(--dur),
+    transform var(--dur) var(--ease-bounce);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -152,6 +153,13 @@ a:has(.logo-container) {
 
 .theme-button:active {
   background: var(--button-hover);
+  transform: scale(0.92);
+  transition-duration: var(--dur-fast);
+}
+
+/* the newly shown icon spins in after a toggle (.spin is added by app.js) */
+.theme-button.spin .theme-icon {
+  animation: spin-in var(--dur-slow) var(--ease-bounce);
 }
 
 .theme-button:active .theme-icon {
@@ -167,6 +175,11 @@ a:has(.logo-container) {
   .theme-button:hover {
     background: var(--button-hover);
     box-shadow: var(--button-hover-box-shadow);
+    transform: scale(1.08);
+  }
+
+  .theme-button:hover:active {
+    transform: scale(0.92);
   }
 
   .theme-button:hover .theme-icon {

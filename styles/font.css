@@ -30,3 +30,20 @@
   font-weight: 700;
   src: url("../fonts/geist-v1-latin-700.woff2") format("woff2");
 }
+
+/* Geist Mono: accent font for technology names and small metadata */
+@font-face {
+  font-display: swap;
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400;
+  src: url("../fonts/geist-mono-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-display: swap;
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 500;
+  src: url("../fonts/geist-mono-latin-500.woff2") format("woff2");
+}

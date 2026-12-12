@@ -1,11 +1,19 @@
+/* ---------- Footer ----------
+   One big enclosed card: a large pitch, the contact buttons, link tiles and
+   the copyright line, with the hero's blue glow rising from the bottom.
+   It's a size container so the pitch scales with the card's width (cqi). */
 footer {
-  border: 1px var(--border-color) solid;
-  border-radius: 2rem;
-  padding: 1.25rem;
-  margin-bottom: 1.75rem;
-  background-color: var(--blur-button-background-color);
   position: relative;
   overflow: hidden;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3.5rem);
+  margin-bottom: var(--space-lg);
+  border: 1px var(--border-color) solid;
+  border-radius: 2.5rem;
+  background-color: var(--blur-button-background-color);
 }
 
 /* hover wash (shared setup in main.css) */
@@ -13,19 +21,62 @@ footer::before {
   background: var(--footer-hover-gradient);
 }
 
-.info h2 {
-  font-size: 2rem;
+/* the same drifting blue light as the hero, rising from the bottom edge */
+.footer-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
-.info hr {
-  border: 1px var(--border-color) solid;
-  border-radius: 1rem;
-  width: 100%;
+.footer-glow span {
+  position: absolute;
+  bottom: -40cqi;
+  left: -10%;
+  width: 75cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow-1), transparent 65%);
+  animation: glow-drift 26s ease-in-out infinite alternate;
+}
+
+.footer-glow span + span {
+  left: auto;
+  right: -15%;
+  bottom: -45cqi;
+  background: radial-gradient(circle, var(--glow-2), transparent 65%);
+  animation-duration: 31s;
+  animation-delay: -12s;
+}
+
+/* ---------- Pitch + contact buttons ---------- */
+.footer-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-lg);
+}
+
+.message-text {
+  font-size: clamp(2.5rem, 8.6cqi, 8rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
 
 .message-text span {
-  font-size: 1.625rem;
   display: block;
+  margin-bottom: 0.25em;
+  font-size: 0.4em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-color);
+}
+
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 .message-button,
@@ -33,199 +84,135 @@ footer::before {
   background: var(--button-background-color);
   border-radius: 1.25rem;
   border: 1px var(--border-color) solid;
-  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8),
-    background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.625rem;
   color: var(--button-text-color);
-  padding: 0.5rem 0.625rem;
+  padding: 0.75rem 1rem;
   font-size: 1rem;
   -webkit-tap-highlight-color: transparent;
 }
 
-.message-button span,
-.email span {
-  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
-}
-
+/* hover/press motion is shared (main.css); keep a colour cue on press */
 .email:active,
 .message-button:active {
-  background: var(--button-hover);
   color: var(--title-color);
-  transform: scale(0.95);
 }
 
 .email h4 {
+  font-size: 1rem;
   font-weight: normal;
 }
 
-.connect {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  margin-bottom: 1.5rem;
+/* ---------- Link tiles ---------- */
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-sm);
 }
 
-.connect h3 {
-  margin: 0.25rem 0;
-}
-
-.connect-section {
+.footer-link {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1.5rem;
+  background: var(--blur-button-background-color);
+  color: var(--title-color);
+  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
 }
 
-.social-section {
-  display: flex;
-  gap: 1.375rem;
-}
-
-.social-section a {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.social-icon {
+.footer-link-icon {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
   color: var(--social-icon-color);
-  transition: all 0.15s;
-  display: block;
-  font-size: 2rem;
-  cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.footer-link-label {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.footer-link-arrow {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--text-color);
+  transition: color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+
+/* ---------- Copyright + back to top ---------- */
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-color);
+}
+
+.footer-bottom p {
+  font-size: 0.9375rem;
+  color: var(--text-color);
+}
+
+.back-to-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-color);
+  transition: color var(--dur) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .footer-link:hover {
+    background: var(--button-hover);
+  }
+
+  .footer-link:hover .footer-link-icon,
+  .footer-link:hover .footer-link-arrow,
+  .back-to-top:hover {
+    color: var(--title-color);
+  }
+
+  .footer-link:hover .footer-link-arrow {
+    transform: translate(2px, -2px);
+  }
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 600px) {
-  .connect-section {
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .message-button {
-    margin: 0.75rem 0;
-  }
-
-  .social-section {
-    justify-content: space-around;
-    margin: 0 0.625rem;
-    width: -webkit-fill-available;
-  }
-}
-
-@media (min-width: 600px) {
-  .message-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-}
-
 @media (max-width: 768px) {
-  .message-button,
-  .email {
-    border-radius: 1rem;
-  }
-}
-
-@media (min-width: 600px) and (max-width: 768px) {
-  .message-button {
-    padding: 0.625rem 0.75rem;
-  }
-}
-
-@media (min-width: 769px) {
-  footer:hover::before {
-    opacity: 1;
-  }
-
-  .email:hover,
-  .message-button:hover {
-    color: var(--title-color);
-    background-color: var(--button-hover);
-    transform: translateY(-4px);
-  }
-
-  .email:active,
-  .message-button:active {
-    transform: scale(0.99);
-  }
-
-  .social-icon:hover {
-    color: var(--title-color);
-  }
-
-  .message-button,
-  .email {
-    padding: 0.75rem;
-  }
-
-  .email h4 {
-    font-size: 1rem;
-  }
-
-  .connect {
-    font-size: 1.5rem;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .info h2 {
-    font-size: 2.375rem;
-  }
-
-  .message-text span {
-    font-size: 1.75rem;
-  }
-}
-
-@media (min-width: 1025px) {
   footer {
-    width: 70%;
-    max-width: 1020px;
-    margin: 0 auto 1.75rem;
+    border-radius: 2rem;
   }
 
-  .info h2 {
-    font-size: 3rem;
+  .footer-links {
+    grid-template-columns: 1fr;
   }
 
-  .message-text span {
-    font-size: 2.25rem;
+  .footer-link {
+    padding: 1rem 1.25rem;
   }
 }
 
 @media (min-width: 1921px) {
-  footer {
-    padding: 1.25rem 1.5rem;
-    width: 60%;
-    max-width: 1280px;
-  }
-
   .message-button,
-  .email {
-    padding: 1rem;
-    font-size: 1.25rem;
-  }
-
-  .info h2 {
-    font-size: 3.75rem;
-  }
-
-  .message-text span {
-    font-size: 2.625rem;
-  }
-
+  .email,
   .email h4 {
     font-size: 1.25rem;
   }
 
-  .connect {
-    font-size: 1.875rem;
+  .footer-link-label {
+    font-size: 1.625rem;
   }
 }

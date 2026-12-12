@@ -16,7 +16,6 @@
   padding: 1.5rem;
   flex-wrap: wrap;
   max-width: 350px;
-  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8);
 }
 
 /* hover wash (shared setup in main.css) */
@@ -31,7 +30,8 @@
   padding: 0.75rem;
   border: 1px var(--border-color) solid;
   box-shadow: var(--button-box-shadow);
-  transition: transform 0.3s cubic-bezier(0.2, 2, 0.3, 1.8), box-shadow 0.3s ease;
+  transition: transform var(--dur) var(--ease-bounce),
+    box-shadow var(--dur) var(--ease-out);
 }
 
 .service-icon svg {
@@ -57,17 +57,11 @@
   }
 }
 
-@media (min-width: 769px) {
-  .service-card:hover::before {
-    opacity: 1;
-  }
-
-  .service-card:hover {
-    transform: translateY(-6px);
-  }
-
+/* lift + wash are shared (main.css); the icon pops */
+@media (hover: hover) {
   .service-card:hover .service-icon {
-    transform: scale(1.05);
+    transform: scale(1.12) rotate(-8deg);
     background: var(--button-hover);
+    box-shadow: var(--button-hover-box-shadow);
   }
 }

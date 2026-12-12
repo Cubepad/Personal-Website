@@ -101,7 +101,7 @@ footer::before {
   color: var(--title-color);
 }
 
-.email h4 {
+.email-address {
   font-size: 1rem;
   font-weight: normal;
 }
@@ -122,7 +122,22 @@ footer::before {
   border-radius: 1.5rem;
   background: var(--blur-button-background-color);
   color: var(--title-color);
-  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+  transition: border-color var(--dur) var(--ease-out);
+  /* the hover gradient fades in on its own layer (gradients can't transition) */
+  position: relative;
+  isolation: isolate;
+}
+
+.footer-link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--button-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
 }
 
 .footer-link-icon {
@@ -163,6 +178,9 @@ footer::before {
 }
 
 .back-to-top {
+  /* taller hit area than the small text, without changing the layout */
+  padding-block: 0.625rem;
+  margin-block: -0.625rem;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -175,8 +193,8 @@ footer::before {
 }
 
 @media (hover: hover) {
-  .footer-link:hover {
-    background: var(--button-hover);
+  .footer-link:hover::before {
+    opacity: 1;
   }
 
   .footer-link:hover .footer-link-icon,
@@ -208,7 +226,7 @@ footer::before {
 @media (min-width: 1921px) {
   .message-button,
   .email,
-  .email h4 {
+  .email-address {
     font-size: 1.25rem;
   }
 

@@ -8,6 +8,7 @@
   // toggle icon switch via the .light-only / .dark-only CSS classes.
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const themeBtn = $("theme_btn");
+  let themeSwitch = null; // the latest theme view transition
 
   function toggleTheme() {
     const isLight = document.body.classList.toggle("light-theme");
@@ -17,9 +18,35 @@
 
   themeBtn?.addEventListener("click", () => {
     themeBtn.classList.add("spin"); // newly shown icon spins in (header.css)
-    // Cross-fade the whole page where View Transitions are supported; otherwise switch instantly
-    if (document.startViewTransition && !reduceMotion.matches) document.startViewTransition(toggleTheme);
-    else toggleTheme();
+    // the header squashes and wobbles like jelly
+    if (!reduceMotion.matches) {
+      document.querySelector(".header")?.animate(
+        [1, [1.025, 0.88], [0.99, 1.05], [1.005, 0.985], 1].map((s) => ({
+          transform: s === 1 ? "scale(1)" : `scale(${s[0]}, ${s[1]})`,
+        })),
+        { duration: 650, easing: "ease-out", composite: "add" }
+      );
+    }
+    // The new theme grows in a circle from the toggle where View Transitions are
+    // supported (main.css turns off the default cross-fade); otherwise switch instantly
+    if (!document.startViewTransition || reduceMotion.matches) return toggleTheme();
+    const b = themeBtn.getBoundingClientRect();
+    const x = b.left + b.width / 2;
+    const y = b.top + b.height / 2;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const root = document.documentElement;
+    root.classList.add("vt-theme");
+    const t = (themeSwitch = document.startViewTransition(toggleTheme));
+    t.ready
+      .then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+          { duration: 650, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: "::view-transition-new(root)" }
+        )
+      )
+      .catch(() => {});
+    // a quick second click starts a new transition; only the latest cleans up
+    t.finished.finally(() => t === themeSwitch && root.classList.remove("vt-theme"));
   });
 
   /* ---------- Motion helpers ---------- */
@@ -27,6 +54,15 @@
   document
     .querySelectorAll(".about-facts, .skills-grid, .services-container, .not-found-section")
     .forEach((group) => [...group.children].forEach((el, i) => el.style.setProperty("--i", i)));
+
+  // Skill icons draw themselves (skills.css): every line gets pathLength 1 so a
+  // dash of length 1 is exactly the whole line
+  if (!reduceMotion.matches) {
+    for (const grid of document.querySelectorAll(".skills-grid")) {
+      grid.querySelectorAll('.skill-icon svg path:not([stroke="none"])').forEach((p) => p.setAttribute("pathLength", "1"));
+      grid.classList.add("draw-icons");
+    }
+  }
 
   // About statement: split into words that light up as it scrolls through the viewport
   const statement = document.querySelector(".about-statement");
@@ -59,13 +95,14 @@
   }
 
   /* ---------- Jelly shockwave ----------
-     Pressing anywhere on the page sends an invisible wave outward; each card it
-     reaches stretches along the wave's direction. Holding keeps cards stretched;
+     Pressing anywhere on the page sends an invisible wave outward; each card (and
+     the hero name) it reaches stretches along the wave's direction. Holding keeps cards stretched;
      letting go releases them into a springy wobble. Cards farther away (and big
      ones) deform less. Uses `composite: "add"` so it layers on top of the cards'
      own transforms (hover lift, project stacking) instead of replacing them. */
   if (!reduceMotion.matches && Element.prototype.animate) {
-    const CARDS = ".skill-card, .service-card, .project-card, .arduino-project-card";
+    // .hero-line: each line of the name in the hero wobbles too
+    const CARDS = ".hero-line, .skill-card, .service-card, .project-card, .arduino-project-card";
     const SPEED = 1.6; // px the wave travels per ms
     const STRETCH = [0.12, -0.08]; // held pose: stretch along the wave, squash across
     const WOBBLE = [[-0.06, 0.05], [0.025, -0.02]]; // after release
@@ -136,6 +173,43 @@
       press(e.clientX, e.clientY);
       release();
     });
+  }
+
+  /* ---------- Mouse-only touches (desktop) ---------- */
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+
+  if (finePointer.matches && !reduceMotion.matches) {
+    // Hero name: letters near the cursor lift in a wave (content.css .hero-char)
+    const title = document.querySelector(".hero-title");
+    if (title) {
+      title.setAttribute("aria-label", title.textContent.replace(/\s+/g, " ").trim());
+      for (const word of title.querySelectorAll(".hero-line > span")) {
+        word.setAttribute("aria-hidden", "true");
+        word.innerHTML = [...word.textContent].map((c) => `<span class="hero-char">${c}</span>`).join("");
+      }
+      const chars = [...title.querySelectorAll(".hero-char")];
+      let px = 0, py = 0, queued = false;
+
+      const lift = () => {
+        queued = false;
+        const reach = parseFloat(getComputedStyle(title).fontSize) * 0.9; // ~one letter either side
+        for (const c of chars) {
+          const b = c.getBoundingClientRect();
+          const d = Math.hypot(px - (b.left + b.width / 2), py - (b.top + b.height / 2));
+          const f = Math.max(0, 1 - d / reach);
+          c.style.setProperty("--lift", (f * f).toFixed(3));
+        }
+      };
+      title.addEventListener("pointermove", (e) => {
+        px = e.clientX;
+        py = e.clientY;
+        if (!queued) (queued = true), requestAnimationFrame(lift);
+      });
+      title.addEventListener("pointerleave", () => {
+        // settle back one after another, left to right
+        chars.forEach((c, i) => setTimeout(() => c.style.setProperty("--lift", 0), i * 25));
+      });
+    }
   }
 
   // iOS Safari only applies :active (press feedback) when a touch listener exists
@@ -213,19 +287,49 @@
     [...document.querySelectorAll('.dropdown-content a[href^="#"]')].map((a) => [a.getAttribute("href").slice(1), a])
   );
   let activeLink = null;
+  let placed = false;
+  const SPRING = "cubic-bezier(0.34, 1.56, 0.64, 1)"; // --ease-spring
 
-  function updateIndicator() {
+  const boxStyle = (b) => ({
+    transform: `translate3d(${b.x}px, ${b.y}px, 0)`,
+    width: `${b.w}px`,
+    height: `${b.h}px`,
+  });
+
+  // Moves between links like liquid: the leading edge shoots ahead so the pill
+  // stretches (and thins) across both links, then the trailing edge catches up
+  // with a springy settle. Resizes just snap.
+  function updateIndicator(animate = true) {
     if (!activeLink || !indicator || !dropdown) return;
     const parent = dropdown.getBoundingClientRect();
     if (parent.width === 0) return;
     const link = activeLink.getBoundingClientRect();
+    const to = { x: link.left - parent.left, y: link.top - parent.top, w: link.width, h: link.height };
 
-    Object.assign(indicator.style, {
-      transform: `translate3d(${link.left - parent.left}px, ${link.top - parent.top}px, 0)`,
-      width: `${link.width}px`,
-      height: `${link.height}px`,
-      opacity: "1",
-    });
+    // where the pill is right now (mid-animation if a move is still running)
+    const m = new DOMMatrixReadOnly(getComputedStyle(indicator).transform);
+    const from = { x: m.m41, y: m.m42, w: indicator.offsetWidth, h: indicator.offsetHeight };
+    indicator.getAnimations().forEach((a) => a.cancel());
+    Object.assign(indicator.style, boxStyle(to), { opacity: "1" });
+
+    const moved = Math.abs(from.x - to.x) > 1 || Math.abs(from.y - to.y) > 1;
+    if (animate && placed && moved && !reduceMotion.matches && indicator.animate) {
+      const x = Math.min(from.x, to.x);
+      const y = Math.min(from.y, to.y);
+      const mid = { x, y, w: Math.max(from.x + from.w, to.x + to.w) - x, h: Math.max(from.y + from.h, to.y + to.h) - y };
+      // thin out across the direction of travel, like a stretched droplet
+      if (Math.abs(from.x - to.x) > Math.abs(from.y - to.y)) (mid.y += mid.h * 0.08), (mid.h *= 0.84);
+      else (mid.x += mid.w * 0.05), (mid.w *= 0.9);
+      indicator.animate(
+        [
+          { ...boxStyle(from), easing: "cubic-bezier(0.3, 0, 0.2, 1)" },
+          { ...boxStyle(mid), offset: 0.4, easing: SPRING },
+          boxStyle(to),
+        ],
+        { duration: 600 }
+      );
+    }
+    placed = true;
   }
 
   if (navLinks.size) {
@@ -251,7 +355,7 @@
       resizeQueued = true;
       requestAnimationFrame(() => {
         resizeQueued = false;
-        updateIndicator();
+        updateIndicator(false);
       });
     });
   }

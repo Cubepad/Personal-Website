@@ -105,7 +105,33 @@ a:has(.logo-container) {
   border-radius: 1rem;
   border: 1px transparent solid;
   color: var(--button-text-color);
-  transition: color 0.3s ease;
+  transition:
+    color 0.3s ease,
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+/* Hover/press backgrounds here are gradients, and gradients can't be
+   transitioned. So each element paints its hover gradient on a ::before
+   layer (behind its content) and fades that layer in instead. */
+.dropdown-content a::before,
+.theme-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.dropdown-content a::before {
+  background: var(--button-background-color);
+}
+
+.theme-button::before {
+  background: var(--button-hover);
 }
 
 /* sliding pill behind the active link (positioned by app.js) */
@@ -120,14 +146,13 @@ a:has(.logo-container) {
   z-index: 0;
   pointer-events: none;
   opacity: 0;
-  transition:
-    transform 0.4s cubic-bezier(0.4, 1.4, 0.5, 1),
-    width 0.4s cubic-bezier(0.4, 1.4, 0.5, 1),
-    height 0.4s cubic-bezier(0.4, 1.4, 0.5, 1),
-    opacity 0.2s ease;
+  /* moves are animated by app.js (it stretches like liquid between links) */
+  transition: opacity 0.2s ease;
 }
 
 .theme-button {
+  position: relative;
+  isolation: isolate; /* keeps the hover layer behind the icon */
   background: var(--button-background-color);
   border-radius: 1rem;
   border: 1px var(--border-color) solid;
@@ -152,8 +177,12 @@ a:has(.logo-container) {
 }
 
 .theme-button:active {
-  background: var(--button-hover);
   transform: scale(0.92);
+  transition-duration: var(--dur-fast);
+}
+
+.theme-button:active::before {
+  opacity: 1;
   transition-duration: var(--dur-fast);
 }
 
@@ -172,8 +201,11 @@ a:has(.logo-container) {
     opacity: 1;
   }
 
+  .theme-button:hover::before {
+    opacity: 1;
+  }
+
   .theme-button:hover {
-    background: var(--button-hover);
     box-shadow: var(--button-hover-box-shadow);
     transform: scale(1.08);
   }
@@ -195,8 +227,11 @@ a:has(.logo-container) {
   .dropdown-content a:not(.active):hover {
     color: var(--title-color);
     border-color: var(--border-color);
-    background: var(--button-background-color);
     box-shadow: var(--button-box-shadow);
+  }
+
+  .dropdown-content a:not(.active):hover::before {
+    opacity: 1;
   }
 
   .dropdown-content a:active {

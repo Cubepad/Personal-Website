@@ -44,10 +44,34 @@
   }
 }
 
-/* lift + wash are shared (main.css); the icon wiggles */
+/* Icons draw their lines on like a pen plotter: once in sequence when the
+   section scrolls in, and again on hover. app.js gives every line
+   pathLength="1" and adds .draw-icons, so dash 1 = the whole line. The scroll-in
+   runs on the <svg> (dashoffset is inherited) and the hover redraw on the lines
+   themselves, so ending a hover never replays the scroll-in. */
+.draw-icons .skill-icon svg {
+  stroke-dasharray: 1 2;
+}
+
+.show .draw-icons .skill-icon svg {
+  animation: icon-draw 1s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 250ms);
+}
+
+@keyframes icon-draw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* lift + wash are shared (main.css); the icon redraws */
 @media (hover: hover) {
-  .skill-card:hover .skill-icon {
-    animation: wiggle 0.6s var(--ease-out);
+  .draw-icons .skill-card:hover .skill-icon path {
+    animation: icon-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1);
   }
 
   .skill-card:hover p {

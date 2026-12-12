@@ -58,12 +58,13 @@
   );
 
   /* shadows (shared by both themes unless overridden) */
-  --button-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --button-hover-box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15),
-    0 12px 24px rgba(0, 0, 0, 0.1);
-  --card-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.1);
-  --card-hover-box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12),
-    0 16px 32px rgba(0, 0, 0, 0.14);
+  /* layered, and tinted toward the background hue rather than pure black */
+  --button-box-shadow: 0 1px 2px rgba(2, 3, 16, 0.2), 0 4px 6px rgba(2, 3, 16, 0.12);
+  --button-hover-box-shadow: 0 4px 8px rgba(2, 3, 16, 0.16),
+    0 12px 24px rgba(2, 3, 16, 0.12);
+  --card-box-shadow: 0 2px 4px rgba(2, 3, 16, 0.12), 0 8px 16px rgba(2, 3, 16, 0.12);
+  --card-hover-box-shadow: 0 4px 8px rgba(2, 3, 16, 0.14),
+    0 16px 32px rgba(2, 3, 16, 0.16);
 
   /* motion: use these instead of one-off values so everything feels the same */
   --ease-bounce: cubic-bezier(0.2, 2, 0.3, 1.8); /* hovers, presses, pops */
@@ -164,8 +165,14 @@
     rgba(0, 93, 223, 0.1) 0%,
     rgba(192, 200, 240, 0.2) 100%
   );
-  --card-box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04),
-    0 4px 8px rgba(0, 0, 0, 0.04);
+  /* navy-tinted so shadows read as depth on the lavender background, not grey smudges */
+  --button-box-shadow: 0 1px 2px rgba(30, 40, 110, 0.06), 0 4px 8px rgba(30, 40, 110, 0.07);
+  --button-hover-box-shadow: 0 2px 4px rgba(30, 40, 110, 0.08),
+    0 12px 24px rgba(30, 40, 110, 0.12);
+  --card-box-shadow: 0 1px 2px rgba(30, 40, 110, 0.05),
+    0 4px 10px rgba(30, 40, 110, 0.06);
+  --card-hover-box-shadow: 0 4px 8px rgba(30, 40, 110, 0.08),
+    0 16px 32px rgba(30, 40, 110, 0.12);
 
   --accent: rgb(0, 93, 223);
   --card-solid: rgba(222, 225, 242, 0.92);
@@ -196,6 +203,56 @@ body:not(.light-theme) .light-only {
   outline-offset: 3px;
 }
 
+/* native form controls and scrollbars follow the site theme */
+:root {
+  color-scheme: dark;
+}
+
+:root:has(body.light-theme) {
+  color-scheme: light;
+}
+
+/* keyboard users can jump past the header; hidden until focused */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1000;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--page-bg);
+  box-shadow: var(--card-box-shadow);
+  color: var(--title-color);
+  font-weight: 500;
+  translate: 0 -200%;
+}
+
+.skip-link:focus-visible {
+  translate: 0 0;
+}
+
+/* read by screen readers and search engines, not shown */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the skip link focuses <main>; no ring needed around the whole page */
+main:focus {
+  outline: none;
+}
+
+/* no double-tap-to-zoom delay on taps */
+a,
+button {
+  touch-action: manipulation;
+}
+
 ::selection {
   background: var(--selection);
   color: var(--title-color);
@@ -216,6 +273,8 @@ body {
   margin: 0;
   padding: 90px 0 0;
   -webkit-tap-highlight-color: var(--tap-highlight-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body::before {
@@ -259,6 +318,13 @@ h3 {
 p {
   line-height: 1.5;
   max-width: 70ch;
+  text-wrap: pretty; /* no one-word last lines */
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 a {
@@ -324,15 +390,21 @@ h1 {
 }
 
 /* ---------- Scroll reveal (toggled by app.js) ---------- */
+/* only hidden when JS is running (the inline script adds .js to <html>),
+   so the page still shows everything if scripts fail to load */
 .hidden {
-  opacity: 0;
-  filter: blur(5px);
-  transform: scale(0.95);
   transition: opacity var(--dur-slow), filter var(--dur-slow),
     transform var(--dur-slow) var(--ease-spring);
 }
 
-.show {
+.js .hidden {
+  opacity: 0;
+  filter: blur(5px);
+  transform: scale(0.95);
+}
+
+.show,
+.js .hidden.show {
   opacity: 1;
   filter: blur(0);
   transform: scale(1);
@@ -348,7 +420,6 @@ h1 {
   }
 }
 
-.show .subheading,
 .show
   :is(
     .about-facts,
@@ -363,17 +434,12 @@ h1 {
   animation-delay: calc(var(--i, 0) * 70ms + 120ms);
 }
 
-.show .subheading {
-  animation-delay: 60ms;
+/* section headings rise inside a mask, like the name in the hero (content.css) */
+.show .subheading > span {
+  animation: hero-line-rise 0.9s var(--ease-spring) 0.05s backwards;
 }
 
 /* ---------- Shared keyframes ---------- */
-@keyframes wiggle {
-  25% { transform: rotate(-10deg) scale(1.1); }
-  50% { transform: rotate(8deg) scale(1.1); }
-  75% { transform: rotate(-4deg) scale(1.05); }
-}
-
 @keyframes spin-in {
   from {
     transform: rotate(-120deg) scale(0.5);
@@ -538,11 +604,46 @@ header {
   }
 }
 
-/* ---------- Theme switch: soft cross-fade (app.js uses View Transitions) ---------- */
+/* ---------- View Transitions ---------- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.45s;
   animation-timing-function: ease;
+}
+
+/* Theme switch: the new theme grows in a circle from the toggle. app.js animates
+   the clip-path, so the default cross-fade is switched off here. */
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Project modal: the card's screenshot grows into the gallery image and
+   shrinks back on close (project.js names the two elements). The modal's own
+   fade/scale is paused so it doesn't fight the morph. */
+html.vt-modal::view-transition-old(root),
+html.vt-modal::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+html.vt-modal::view-transition-group(project-shot) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+
+html.vt-modal::view-transition-old(project-shot),
+html.vt-modal::view-transition-new(project-shot) {
+  animation-duration: 0.3s;
+}
+
+/* if the card was partly under the header, its hidden slice stays hidden (project.js) */
+html.vt-modal::view-transition-old(project-shot) {
+  clip-path: inset(var(--shot-clip-top, 0%) 0 0 0);
+}
+
+html.vt-modal :is(.modal, .modal-content, .gallery-main-image) {
+  transition: none !important;
 }
 
 /* Page transitions: moving between pages (home, projects, 404) cross-fades

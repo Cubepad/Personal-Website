@@ -29,14 +29,16 @@ function renderSoftwareProjects(list, containerId) {
   const items = list.slice(0, limit);
 
   container.innerHTML = items.map((p, i) => {
-    const image = `<img src="${p.image}" class="project-image" alt="${p.imageAlt}" />`;
+    // the first card on the full projects page is on screen at load; everything else waits
+    const lazy = i > 0 || container.dataset.limit ? 'loading="lazy"' : 'fetchpriority="high"';
+    const image = `<img src="${p.image}" class="project-image" alt="${p.imageAlt}" ${lazy} decoding="async" />`;
 
     const imageBlock = p.url
-      ? `<a href="${p.url}" target="_blank" aria-label="Check out the ${p.title} Website">${image}</a>`
+      ? `<a href="${p.url}" target="_blank" rel="noopener" aria-label="Check out the ${p.title} Website">${image}</a>`
       : image;
 
     const linkBlock = p.url
-      ? `<a href="${p.url}" target="_blank" aria-label="Check out the ${p.title} Website" class="visit-button">
+      ? `<a href="${p.url}" target="_blank" rel="noopener" aria-label="Check out the ${p.title} Website" class="visit-button">
            Visit Site
            ${arrowSVG}
          </a>`
@@ -50,7 +52,7 @@ function renderSoftwareProjects(list, containerId) {
             <span class="project-index" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
             <h3 class="project-title">${p.title}</h3>
             <p>${p.description}</p>
-            <div class="tech-stack">
+            <div class="tech-stack" translate="no">
               ${techStack(p.tech)}
             </div>
           </div>
@@ -68,13 +70,13 @@ function renderHardwareProjects(data, containerId) {
   container.innerHTML = Object.entries(data).map(([key, p], i) => `
     <div class="arduino-project-card" style="--i:${i}">
       <div class="project-image-container">
-        <img src="${p.images[0]}" class="project-image" alt="${p.title} thumbnail" />
+        <img src="${p.images[0]}" class="project-image" alt="${p.title} thumbnail" loading="lazy" decoding="async" />
       </div>
       <div class="project-info">
         <div class="project-text">
           <h3 class="project-title">${p.title}</h3>
           <p>${p.description}</p>
-          <div class="tech-stack">
+          <div class="tech-stack" translate="no">
             ${techStack(p.tech)}
           </div>
         </div>
@@ -108,6 +110,38 @@ function initProjectModal(data) {
 
   const gallery = modal.querySelector(".modal-gallery");
   let loadToken = 0;
+  let cardShot = null; // the opened card's screenshot frame (morph target on close)
+
+  // Card screenshot <-> gallery image morph (View Transitions; styles in main.css).
+  // `from` carries the shared name in the old state, `to` in the new one.
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // The morph is drawn on a layer above the whole page, so it must never start
+  // or end partly under the fixed header (it would show on top of it).
+  const header = document.querySelector(".header");
+  const headerBottom = () => (header ? header.getBoundingClientRect().bottom : 0);
+  let morphId = 0;
+
+  function morph(from, to, update, clipTop = 0) {
+    if (!document.startViewTransition || reduceMotion.matches || !from || !to) return update();
+    const root = document.documentElement;
+    const id = ++morphId;
+    root.classList.add("vt-modal");
+    // hide the slice of the starting snapshot that sits behind the header
+    root.style.setProperty("--shot-clip-top", `${clipTop}%`);
+    from.style.viewTransitionName = "project-shot";
+    const t = document.startViewTransition(async () => {
+      from.style.viewTransitionName = "";
+      await update();
+      to.style.viewTransitionName = "project-shot";
+    });
+    t.finished.finally(() => {
+      to.style.viewTransitionName = "";
+      // a newer morph may have started (fast open/close); leave its state alone
+      if (id !== morphId) return;
+      root.classList.remove("vt-modal");
+      root.style.removeProperty("--shot-clip-top");
+    });
+  }
 
   // Swap the image only once the new one has loaded, so the old image fades
   // out, the gallery keeps its reserved size, and the new one fades in.
@@ -147,9 +181,11 @@ function initProjectModal(data) {
     }
   }
 
-  function openModal(projectId) {
+  function openModal(projectId, opener) {
     const project = data[projectId];
     if (!project) return;
+    // return focus to the button that opened it (Safari doesn't focus clicked buttons)
+    returnFocus = opener || document.activeElement;
 
     currentImages = project.images;
     modalTitle.textContent = project.title;
@@ -170,9 +206,10 @@ function initProjectModal(data) {
     modal.classList.add("active");
     document.body.style.overflow = "hidden";
 
-    // move focus into the dialog, and remember where to return it
-    returnFocus = document.activeElement;
+    // move focus into the dialog (returnFocus was saved before opening)
     closeBtn.focus({ preventScroll: true });
+    // let the morph wait for the first image so it lands on a real picture
+    return modalImage.decode ? modalImage.decode().catch(() => {}) : undefined;
   }
 
   function closeModal() {
@@ -184,25 +221,44 @@ function initProjectModal(data) {
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".details-button");
-    if (btn) openModal(btn.dataset.project);
+    if (!btn) return;
+    cardShot = btn.closest(".arduino-project-card")?.querySelector(".project-image-container");
+    // the whole rounded gallery frame is the morph target, so corners stay rounded
+    let clipTop = 0;
+    if (cardShot) {
+      const r = cardShot.getBoundingClientRect();
+      clipTop = Math.min(100, (Math.max(0, headerBottom() - r.top) / r.height) * 100);
+    }
+    morph(cardShot, gallery, () => openModal(btn.dataset.project, btn), clipTop);
   });
+
+  // Closing shrinks the image back into its card. First, quietly scroll the page
+  // behind the backdrop so the card sits fully below the header.
+  function close() {
+    if (!isOpen()) return;
+    if (cardShot) {
+      const gap = cardShot.getBoundingClientRect().top - (headerBottom() + 16);
+      if (gap < 0) window.scrollBy({ top: gap, behavior: "instant" });
+    }
+    morph(gallery, cardShot, closeModal);
+  }
 
   modalDots.addEventListener("click", (e) => {
     const dot = e.target.closest(".dot");
     if (dot) showImage(Number(dot.dataset.i));
   });
 
-  closeBtn.addEventListener("click", closeModal);
+  closeBtn.addEventListener("click", close);
   prevBtn.addEventListener("click", () => showImage(currentIndex - 1));
   nextBtn.addEventListener("click", () => showImage(currentIndex + 1));
 
   modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
+    if (e.target === modal) close();
   });
 
   document.addEventListener("keydown", (e) => {
     if (!isOpen()) return;
-    if (e.key === "Escape") closeModal();
+    if (e.key === "Escape") close();
     else if (currentImages.length > 1 && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       e.preventDefault();
       showImage(currentIndex + (e.key === "ArrowLeft" ? -1 : 1));
@@ -253,9 +309,22 @@ function initProjectStack() {
   update();
 }
 
+// Shimmer on a card's image box until its screenshot has loaded (projects.css)
+function initImageLoading() {
+  for (const img of document.querySelectorAll(".project-image-container .project-image")) {
+    if (img.complete) continue;
+    const box = img.closest(".project-image-container");
+    box.classList.add("is-loading");
+    const done = () => box.classList.remove("is-loading");
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+  }
+}
+
 // ---------- RUN ----------
 // Loaded with `defer` after project-data.js, so the DOM and data are both ready.
 renderSoftwareProjects(softwareProjects, "projects-grid");
 renderHardwareProjects(hardwareProjects, "arduino-projects-grid");
 initProjectModal(hardwareProjects);
 initProjectStack();
+initImageLoading();

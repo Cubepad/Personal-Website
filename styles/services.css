@@ -24,6 +24,8 @@
 }
 
 .service-icon {
+  position: relative;
+  isolation: isolate; /* keeps the hover layer behind the icon */
   color: var(--title-color);
   background: var(--button-background-color);
   border-radius: 1rem;
@@ -32,6 +34,19 @@
   box-shadow: var(--button-box-shadow);
   transition: transform var(--dur) var(--ease-bounce),
     box-shadow var(--dur) var(--ease-out);
+}
+
+/* hover gradient fades in on its own layer (gradients can't transition) */
+.service-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--button-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
 }
 
 .service-icon svg {
@@ -61,7 +76,10 @@
 @media (hover: hover) {
   .service-card:hover .service-icon {
     transform: scale(1.12) rotate(-8deg);
-    background: var(--button-hover);
     box-shadow: var(--button-hover-box-shadow);
+  }
+
+  .service-card:hover .service-icon::before {
+    opacity: 1;
   }
 }

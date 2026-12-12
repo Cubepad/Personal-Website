@@ -7,7 +7,7 @@
     <meta name="theme-color" content="" id="theme-color-meta" />
     <meta
       name="description"
-      content="David Olaniyan's Portfolio Website where you can browser his projects and learn more about him and his programming journey."
+      content="David Olaniyan’s Portfolio Website where you can browse his projects and learn more about him and his programming journey."
     />
     <meta name="author" content="David Olaniyan" />
     <meta name="robots" content="index, follow" />
@@ -26,7 +26,7 @@
     <meta name="twitter:title" content="David Olaniyan - Portfolio" />
     <meta
       name="twitter:description"
-      content="Browse through David Olaniyan's projects and tech skills on his portfolio website."
+      content="Browse through David Olaniyan’s projects and tech skills on his portfolio website."
     />
     <meta
       name="twitter:image"
@@ -65,6 +65,8 @@
       content="i3AQ5Ys6S2q_TkXfFPFsYN4aE5THuWp8R6Bpihj9tpg"
     />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- headings use the bold weight; fetch it alongside the CSS instead of after it -->
+    <link rel="preload" href="fonts/geist-v1-latin-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles/main.css" />
     <link rel="stylesheet" href="styles/header.css" />
     <link rel="stylesheet" href="styles/footer.css" />
@@ -81,6 +83,7 @@
   <body>
     <script>
       // Apply the saved theme before first paint so there's no flash of the wrong theme.
+      document.documentElement.classList.add("js");
       (() => {
         const saved = localStorage.getItem("theme");
         const light = saved ? saved === "light" : !matchMedia("(prefers-color-scheme: dark)").matches;
@@ -88,17 +91,22 @@
         document.getElementById("theme-color-meta")?.setAttribute("content", light ? "rgb(195, 202, 236)" : "rgb(8, 8, 16)");
       })();
     </script>
+    <a class="skip-link" href="#main">Skip to content</a>
     <header class="header">
       <div class="left-section">
         <a href="/">
           <div class="logo-container">
             <img
               class="logo theme-image light-only"
+              width="42"
+              height="31"
               src="logo/logo-black.svg"
               alt="An abstract letter D Logo which represents the D in David"
             />
             <img
               class="logo theme-image dark-only"
+              width="42"
+              height="31"
               src="logo/logo-white.svg"
               alt="An abstract letter D Logo which represents the D in David"
             />
@@ -308,14 +316,15 @@
       </div>
     </header>
 
-    <main class="content">
+    <main class="content" id="main" tabindex="-1">
+      <h1 class="visually-hidden">Projects by David Olaniyan</h1>
       <section id="projects" class="projects hidden">
-        <h3 class="subheading">Software Projects</h3>
+        <h2 class="subheading"><span>Software Projects</span></h2>
         <div class="projects-grid" id="projects-grid"></div>
       </section>
 
       <section id="arduino-projects" class="projects hidden">
-        <h3 class="subheading">Hardware Projects</h3>
+        <h2 class="subheading"><span>Hardware Projects</span></h2>
         <div class="arduino-projects-grid" id="arduino-projects-grid"></div>
       </section>
 
@@ -372,11 +381,11 @@
         <div class="footer-actions">
           <a class="message-button" href="tel:+16134008034" aria-label="Call me at +1 613 400 8034">
             <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" /></svg>
-            +1 613 400 8034
+            +1&nbsp;613&nbsp;400&nbsp;8034
           </a>
           <a id="copyEmailButton" class="email" href="mailto:davideniola108@gmail.com">
             <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" /><path d="M3 7l9 6l9 -6" /></svg>
-            <h4>davideniola108@gmail.com</h4>
+            <span class="email-address">davideniola108@gmail.com</span>
           </a>
         </div>
       </div>

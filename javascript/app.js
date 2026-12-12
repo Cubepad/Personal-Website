@@ -1,164 +1,129 @@
-/**
- * 1. THEME CONFIGURATION
- */
-const theme = {
-  btn: null,
-  moonIcon: null,
-  sunIcon: null,
-  logo: null,
-  logoEnlarged: null,
-  themeColorMeta: null,
+// Loaded with `defer`, so the DOM is ready when this runs. Wrapped to keep globals out.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const show = (el, visible) => el && (el.style.display = visible ? "block" : "none");
 
-  toggle() {
+  /* ---------- 1. Theme ---------- */
+  // The inline script at the top of <body> applies the initial theme; logos and the
+  // toggle icon switch via the .light-only / .dark-only CSS classes.
+  $("theme_btn")?.addEventListener("click", () => {
     const isLight = document.body.classList.toggle("light-theme");
-    this.updateUI(isLight);
+    $("theme-color-meta")?.setAttribute("content", isLight ? "rgb(195, 202, 236)" : "rgb(8, 8, 16)");
     localStorage.setItem("theme", isLight ? "light" : "dark");
-  },
+  });
 
-  updateUI(isLight) {
-    if (this.logo) this.logo.src = `logo/logo-${isLight ? "black" : "white"}.svg`;
-    if (this.logoEnlarged) this.logoEnlarged.src = `logo/logo-${isLight ? "black" : "white"}-outline.svg`;
-    
-    if (this.moonIcon) this.moonIcon.style.display = isLight ? "block" : "none";
-    if (this.sunIcon) this.sunIcon.style.display = isLight ? "none" : "block";
-
-    if (this.themeColorMeta) {
-      this.themeColorMeta.setAttribute("content", isLight ? "rgb(195, 202, 236)" : "rgb(8, 8, 16)");
-    }
-  },
-
-  init() {
-    this.btn = document.getElementById("theme_btn");
-    this.moonIcon = document.getElementById("moon_icon");
-    this.sunIcon = document.getElementById("sun_icon");
-    this.logo = document.getElementById("logo");
-    this.logoEnlarged = document.getElementById("logo_enlarged");
-    this.themeColorMeta = document.getElementById("theme-color-meta");
-
-    const stored = localStorage.getItem("theme");
-    const isLight = stored ? stored === "light" : !matchMedia("(prefers-color-scheme: dark)").matches;
-
-    if (isLight) document.body.classList.add("light-theme");
-    this.updateUI(isLight);
-
-    if (this.btn) this.btn.addEventListener("click", () => this.toggle());
-  },
-};
-
-/**
- * 2. MAIN INITIALIZATION (Runs when DOM is ready)
- */
-document.addEventListener("DOMContentLoaded", () => {
-  
-  // --- A. Initialize Theme ---
-  theme.init();
-
-  // --- B. Dynamic Content (Year & Experience) ---
-  const yearEl = document.getElementById("year");
+  /* ---------- 2. Dynamic content (year & experience) ---------- */
+  const yearEl = $("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-  const expEl = document.getElementById("experience");
+  const expEl = $("experience");
   if (expEl) {
-    const startDate = new Date("2024-07-01");
-    const today = new Date();
-    const months = (today.getFullYear() - startDate.getFullYear()) * 12 + (today.getMonth() - startDate.getMonth());
-    
-    expEl.textContent = months < 12 
-      ? `${months}+ month${months !== 1 ? "s" : ""}` 
-      : `${Math.floor(months / 12)}+ year${Math.floor(months / 12) > 1 ? "s" : ""}`;
+    const start = new Date("2024-07-01");
+    const now = new Date();
+    const months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+    const [n, unit] = months < 12 ? [months, "month"] : [Math.floor(months / 12), "year"];
+    expEl.textContent = `${n}+ ${unit}${n !== 1 ? "s" : ""}`;
   }
 
-  // --- C. Mobile Menu ---
+  /* ---------- 3. Mobile menu ---------- */
   const menuBtn = document.querySelector(".menu-button");
-  const dropdownContent = document.querySelector(".dropdown-content");
-  const hamburgerIcon = document.getElementById("hamburger_icon");
-  const closeIcon = document.getElementById("close_icon");
+  const dropdown = document.querySelector(".dropdown-content");
 
-  if (menuBtn && dropdownContent) {
-    menuBtn.addEventListener("click", () => {
-      const isActive = dropdownContent.classList.toggle("active");
-      hamburgerIcon.style.display = isActive ? "none" : "block";
-      closeIcon.style.display = isActive ? "block" : "none";
-    });
+  if (menuBtn && dropdown) {
+    const hamburgerIcon = $("hamburger_icon");
+    const closeIcon = $("close_icon");
+
+    const setMenu = (open) => {
+      dropdown.classList.toggle("active", open);
+      show(hamburgerIcon, !open);
+      show(closeIcon, open);
+    };
+
+    menuBtn.addEventListener("click", () => setMenu(!dropdown.classList.contains("active")));
 
     document.addEventListener("click", (e) => {
-      if ((!menuBtn.contains(e.target) && !dropdownContent.contains(e.target)) || e.target.closest("a")) {
-        dropdownContent.classList.remove("active");
-        hamburgerIcon.style.display = "block";
-        closeIcon.style.display = "none";
+      if (e.target.closest("a") || !(menuBtn.contains(e.target) || dropdown.contains(e.target))) {
+        setMenu(false);
       }
     });
   }
 
-  // --- D. Intersection Observers ---
+  /* ---------- 4. Intersection observers ---------- */
   const sections = document.querySelectorAll("section");
   const header = document.querySelector(".header");
 
-  // 1. Scroll Reveal Observer
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
+  // Scroll reveal
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
         entry.target.classList.add("show");
         revealObserver.unobserve(entry.target);
       }
-    });
-  }, { rootMargin: "0px 0px -300px 0px", threshold: 0 });
-
+    },
+    { rootMargin: "0px 0px -300px 0px" }
+  );
   document.querySelectorAll(".hidden").forEach((el) => revealObserver.observe(el));
 
-  // 2. Header Resizing Observer
+  // Header width follows the section in view
   if (header) {
-    const headerObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          header.style.maxWidth = entry.target.id === "home" ? "1280px" : "760px";
+    const headerObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) header.style.maxWidth = entry.target.id === "home" ? "1280px" : "760px";
         }
-      });
-    }, { threshold: 0.4 });
-    sections.forEach((section) => headerObserver.observe(section));
+      },
+      { threshold: 0.4 }
+    );
+    sections.forEach((s) => headerObserver.observe(s));
   }
 
-  // 3. Nav Pill Indicator Observer
-  const navLinks = document.querySelectorAll(".dropdown-content a");
+  // Nav pill indicator follows the section crossing the middle of the viewport
   const indicator = document.querySelector(".nav-indicator");
+  const navLinks = new Map(
+    [...document.querySelectorAll('.dropdown-content a[href^="#"]')].map((a) => [a.getAttribute("href").slice(1), a])
+  );
+  let activeLink = null;
 
-  function updateIndicator(activeLink) {
-    if (!activeLink || !indicator || !dropdownContent) return;
-    const linkRect = activeLink.getBoundingClientRect();
-    const parentRect = dropdownContent.getBoundingClientRect();
-    
-    if (parentRect.width === 0) return;
+  function updateIndicator() {
+    if (!activeLink || !indicator || !dropdown) return;
+    const parent = dropdown.getBoundingClientRect();
+    if (parent.width === 0) return;
+    const link = activeLink.getBoundingClientRect();
 
-    indicator.style.transform = `translate3d(${linkRect.left - parentRect.left}px, ${linkRect.top - parentRect.top}px, 0)`;
-    indicator.style.width = `${linkRect.width}px`;
-    indicator.style.height = `${linkRect.height}px`;
-    indicator.style.opacity = "1";
+    Object.assign(indicator.style, {
+      transform: `translate3d(${link.left - parent.left}px, ${link.top - parent.top}px, 0)`,
+      width: `${link.width}px`,
+      height: `${link.height}px`,
+      opacity: "1",
+    });
   }
 
-  const navObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      const link = document.querySelector(`.dropdown-content a[href="#${entry.target.id}"]`);
-      if (entry.isIntersecting && link) {
-        navLinks.forEach((a) => a.classList.remove("active"));
-        link.classList.add("active");
-        updateIndicator(link);
-      }
+  if (navLinks.size) {
+    const navObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const link = navLinks.get(entry.target.id);
+          if (!entry.isIntersecting || !link) continue;
+          activeLink?.classList.remove("active");
+          link.classList.add("active");
+          activeLink = link;
+          updateIndicator();
+        }
+      },
+      { rootMargin: "-50% 0px -49% 0px" }
+    );
+    sections.forEach((s) => navObserver.observe(s));
+
+    // Re-measure at most once per frame while resizing
+    let resizeQueued = false;
+    window.addEventListener("resize", () => {
+      if (resizeQueued) return;
+      resizeQueued = true;
+      requestAnimationFrame(() => {
+        resizeQueued = false;
+        updateIndicator();
+      });
     });
-  }, { rootMargin: "-50% 0px -49% 0px", threshold: 0 });
-
-  sections.forEach((section) => navObserver.observe(section));
-
-  window.addEventListener("resize", () => {
-    const currentActive = document.querySelector(".dropdown-content a.active");
-    if (currentActive) updateIndicator(currentActive);
-  });
-});
-
-/**
- * 3. GLOBAL WINDOW EVENTS
- */
-function setViewportHeight() {
-  document.documentElement.style.setProperty("--vh", `${window.innerHeight * 0.01}px`);
-}
-window.addEventListener("resize", setViewportHeight);
-setViewportHeight();
+  }
+})();

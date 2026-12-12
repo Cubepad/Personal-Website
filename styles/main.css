@@ -189,6 +189,13 @@ html {
   --board-glow: transparent;
 }
 
+/* Theme-specific elements (logos, theme toggle icon). CSS picks the visible one,
+   so it's correct on first paint without waiting for JavaScript. */
+.light-theme .dark-only,
+body:not(.light-theme) .light-only {
+  display: none;
+}
+
 .hidden {
   opacity: 0;
   filter: blur(5px);

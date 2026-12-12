@@ -18,11 +18,15 @@ const infoSVG = `
     <path d="M11 12h1v4h1" />
   </svg>`;
 
-function renderSoftwareProjects(list, containerId, limit) {
-  const container = document.getElementById(containerId);
-  if (!container) return; 
+const techStack = (tech = []) => tech.map((t) => `<span>${t}</span>`).join("");
 
-  const items = limit ? list.slice(0, limit) : list;
+// An optional `data-limit` on the container caps how many cards are shown.
+function renderSoftwareProjects(list, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const limit = Number(container.dataset.limit) || list.length;
+  const items = list.slice(0, limit);
 
   container.innerHTML = items.map(p => {
     const image = `<img src="${p.image}" class="project-image" alt="${p.imageAlt}" />`;
@@ -46,7 +50,7 @@ function renderSoftwareProjects(list, containerId, limit) {
             <h3 class="project-title">${p.title}</h3>
             <p>${p.description}</p>
             <div class="tech-stack">
-              ${p.tech.map(t => `<span>${t}</span>`).join("")}
+              ${techStack(p.tech)}
             </div>
           </div>
           ${linkBlock}
@@ -70,7 +74,7 @@ function renderHardwareProjects(data, containerId) {
           <h3 class="project-title">${p.title}</h3>
           <p>${p.description}</p>
           <div class="tech-stack">
-            ${(p.tech || []).map(t => `<span>${t}</span>`).join("")}
+            ${techStack(p.tech)}
           </div>
         </div>
         <button type="button" class="details-button" data-project="${key}">
@@ -108,9 +112,9 @@ function initProjectModal(data) {
     const src = currentImages[currentIndex];
     const token = ++loadToken;
 
-    modalDots.querySelectorAll(".dot").forEach((dot, i) => {
+    for (const [i, dot] of [...modalDots.children].entries()) {
       dot.classList.toggle("active", i === currentIndex);
-    });
+    }
 
     const swap = () => {
       if (token !== loadToken) return;
@@ -147,18 +151,12 @@ function initProjectModal(data) {
     modalTitle.textContent = project.title;
     modalDesc.textContent = project.description;
 
-    modalDots.innerHTML = "";
-    currentImages.forEach((_, i) => {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "dot";
-      dot.setAttribute("aria-label", `Go to image ${i + 1}`);
-      dot.addEventListener("click", () => showImage(i));
-      modalDots.appendChild(dot);
-    });
+    modalDots.innerHTML = currentImages
+      .map((_, i) => `<button type="button" class="dot" data-i="${i}" aria-label="Go to image ${i + 1}"></button>`)
+      .join("");
 
     // warm the cache so switching images is instant
-    currentImages.forEach((src) => (new Image().src = src));
+    for (const src of currentImages) new Image().src = src;
 
     modalImage.removeAttribute("src");
     showImage(0, true);
@@ -171,12 +169,22 @@ function initProjectModal(data) {
   function closeModal() {
     modal.classList.remove("active");
     document.body.style.overflow = "";
-    modal.addEventListener("transitionend", () => modal.classList.add("hidden"), { once: true });
+    // Only hide if it wasn't reopened before the fade-out finished
+    modal.addEventListener(
+      "transitionend",
+      () => !modal.classList.contains("active") && modal.classList.add("hidden"),
+      { once: true }
+    );
   }
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".details-button");
     if (btn) openModal(btn.dataset.project);
+  });
+
+  modalDots.addEventListener("click", (e) => {
+    const dot = e.target.closest(".dot");
+    if (dot) showImage(Number(dot.dataset.i));
   });
 
   closeBtn.addEventListener("click", closeModal);
@@ -193,8 +201,7 @@ function initProjectModal(data) {
 }
 
 // ---------- RUN ----------
-document.addEventListener("DOMContentLoaded", () => {
-  renderSoftwareProjects(softwareProjects, "projects-grid");
-  renderHardwareProjects(hardwareProjects, "arduino-projects-grid");
-  initProjectModal(hardwareProjects);
-});
+// Loaded with `defer` after project-data.js, so the DOM and data are both ready.
+renderSoftwareProjects(softwareProjects, "projects-grid");
+renderHardwareProjects(hardwareProjects, "arduino-projects-grid");
+initProjectModal(hardwareProjects);

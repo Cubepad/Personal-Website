@@ -1,22 +1,12 @@
-function switchFavicons() {
-  const isDarkMode = window.matchMedia("(prefers-color-scheme: dark)").matches;
+(() => {
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const icons = [16, 32, 96].map((size) => [size, document.getElementById(`favicon${size}`)]);
 
-  const favicon16 = document.getElementById("favicon16");
-  const favicon32 = document.getElementById("favicon32");
-  const favicon96 = document.getElementById("favicon96");
-
-  if (isDarkMode) {
-    favicon16.href = "/logo/favicon/favicon-16.png";
-    favicon32.href = "/logo/favicon/favicon-32.png";
-    favicon96.href = "/logo/favicon/favicon-96.png";
-  } else {
-    favicon16.href = "/logo/favicon/light/favicon-light-16.png";
-    favicon32.href = "/logo/favicon/light/favicon-light-32.png";
-    favicon96.href = "/logo/favicon/light/favicon-light-96.png";
+  function switchFavicons() {
+    const base = darkQuery.matches ? "/logo/favicon/favicon-" : "/logo/favicon/light/favicon-light-";
+    for (const [size, link] of icons) if (link) link.href = `${base}${size}.png`;
   }
-}
 
-switchFavicons();
-window
-  .matchMedia("(prefers-color-scheme: dark)")
-  .addEventListener("change", switchFavicons);
+  switchFavicons();
+  darkQuery.addEventListener("change", switchFavicons);
+})();

@@ -10,8 +10,9 @@
   const screen = board.querySelector("#os-screen");
   const ledEls = [...board.querySelectorAll(".led.user")];
   const statLed = board.querySelector(".led.stat");
-  const keyButtons = {};
-  board.querySelectorAll(".tact[data-key]").forEach((b) => (keyButtons[b.dataset.key] = b));
+  const keyButtons = Object.fromEntries(
+    [...board.querySelectorAll(".tact[data-key]")].map((b) => [b.dataset.key, b])
+  );
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -28,6 +29,24 @@
   const GPIO_ITEMS = ["L0", "L1", "L2", "L3", "CHASE", "ALL OFF"];
   const WAVES = ["SIN", "SQR", "TRI", "SAW"];
   const SUGGESTIONS = ["help", "whoami", "projects", "skills", "uname -a", "led all", "contact", "clear"];
+
+  // keyboard → board button
+  const KEY_MAP = {
+    ArrowUp: "up",
+    ArrowDown: "down",
+    ArrowLeft: "back",
+    ArrowRight: "ok",
+    Enter: "ok",
+    " ": "ok",
+    Escape: "back",
+    Backspace: "back",
+  };
+
+  // static oscilloscope grid, built once
+  const SCOPE_GRID = [
+    ...[50, 100, 150, 200, 250].map((x) => `<line class="grid" x1="${x}" y1="0" x2="${x}" y2="120" />`),
+    ...[30, 60, 90].map((y) => `<line class="grid" x1="0" y1="${y}" x2="300" y2="${y}" />`),
+  ].join("");
 
   const BOOT_LINES = [
     "dOS boot v2.4.1",
@@ -146,14 +165,9 @@
     },
 
     scope() {
-      const grid = [];
-      for (let x = 50; x < 300; x += 50) grid.push(`<line class="grid" x1="${x}" y1="0" x2="${x}" y2="120" />`);
-      for (let y = 30; y < 120; y += 30) grid.push(`<line class="grid" x1="0" y1="${y}" x2="300" y2="${y}" />`);
       return (
         bar("SCOPE") +
-        `<svg class="os-scope" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">${grid.join(
-          ""
-        )}<polyline class="wave" points="" /></svg>` +
+        `<svg class="os-scope" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">${SCOPE_GRID}<polyline class="wave" points="" /></svg>` +
         `<div class="os-row"><span>CH1 ${WAVES[state.wave]} ${state.freq}Hz</span><span>1V/div</span></div>` +
         hint("▲▼ freq · ● wave · ◀ back")
       );
@@ -272,9 +286,7 @@
     }
   }
 
-  function drawScope(time) {
-    const line = screen.querySelector(".wave");
-    if (!line) return;
+  function drawScope(line, time) {
     const phase = reduceMotion ? 0 : (time / 1000) * 0.6;
     const pts = [];
     for (let x = 0; x <= 300; x += 2) {
@@ -286,8 +298,12 @@
 
   function startScope() {
     stopScope();
+    const line = screen.querySelector(".wave");
+    if (!line) return;
     const loop = (time) => {
-      drawScope(time);
+      // stop if the scope screen was re-rendered or left
+      if (!line.isConnected) return;
+      drawScope(line, time);
       if (!reduceMotion && visible && state.screen === "scope") scopeFrame = requestAnimationFrame(loop);
     };
     scopeFrame = requestAnimationFrame(loop);
@@ -506,17 +522,7 @@
       }
     }
 
-    const map = {
-      ArrowUp: "up",
-      ArrowDown: "down",
-      ArrowLeft: "back",
-      ArrowRight: "ok",
-      Enter: "ok",
-      " ": "ok",
-      Escape: "back",
-      Backspace: "back",
-    };
-    const key = map[e.key];
+    const key = KEY_MAP[e.key];
     if (!key) return;
     if (state.screen === "term" && e.key === "ArrowLeft") return; // keep left arrow harmless while typing
     e.preventDefault();
@@ -525,6 +531,8 @@
 
   /* ---------- live data + clock ---------- */
   setInterval(() => {
+    // nothing to show while the board is off-screen or the tab is hidden
+    if (!visible || document.hidden) return;
     sensors.temp = clamp(sensors.temp + (Math.random() - 0.5) * 0.2, 22.5, 25.5);
     sensors.vbus = clamp(sensors.vbus + (Math.random() - 0.5) * 0.02, 4.96, 5.08);
     sensors.v33 = clamp(sensors.v33 + (Math.random() - 0.5) * 0.01, 3.27, 3.31);
@@ -532,7 +540,6 @@
     const lit = state.leds.filter(Boolean).length;
     sensors.cpu = clamp(8 + lit * 4 + (state.screen === "scope" ? 25 : 0) + Math.random() * 8, 0, 100);
 
-    if (!visible) return;
     if (state.screen === "sensors") render();
     else {
       const up = screen.querySelector(".os-up");

@@ -77,24 +77,32 @@
     <script defer src="javascript/app.js"></script>
     <script defer src="javascript/devboard.js"></script>
     <script src="javascript/theme-favicon.js"></script>
-    <script src="javascript/project.js"></script>
-    <script src="javascript/project-data.js"></script>
-    <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        renderSoftwareProjects(softwareProjects, "projects-grid", 4);
-      });
-    </script>
+    <script defer src="javascript/project-data.js"></script>
+    <script defer src="javascript/project.js"></script>
   </head>
   <body>
+    <script>
+      // Apply the saved theme before first paint so there's no flash of the wrong theme.
+      (() => {
+        const saved = localStorage.getItem("theme");
+        const light = saved ? saved === "light" : !matchMedia("(prefers-color-scheme: dark)").matches;
+        document.body.classList.toggle("light-theme", light);
+        document.getElementById("theme-color-meta")?.setAttribute("content", light ? "rgb(195, 202, 236)" : "rgb(8, 8, 16)");
+      })();
+    </script>
     <header class="header">
       <div class="left-section">
         <a href="/">
           <div class="logo-container">
             <img
-              class="logo theme-image"
+              class="logo theme-image light-only"
               src="logo/logo-black.svg"
               alt="An abstract letter D Logo which represents the D in David"
-              id="logo"
+            />
+            <img
+              class="logo theme-image dark-only"
+              src="logo/logo-white.svg"
+              alt="An abstract letter D Logo which represents the D in David"
             />
           </div>
         </a>
@@ -220,7 +228,7 @@
       </nav>
       <div class="right-section">
         <button class="theme-button" id="theme_btn" aria-label="Toggle theme">
-          <div id="moon_icon" class="theme-icon">
+          <div class="theme-icon light-only">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -239,7 +247,7 @@
               />
             </svg>
           </div>
-          <div id="sun_icon" class="theme-icon" style="display: none">
+          <div class="theme-icon dark-only">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -508,9 +516,13 @@
         <div class="about-me-flexbox">
           <div class="img-container">
             <img
-              class="placeholder-img"
+              class="placeholder-img light-only"
+              src="logo/logo-black-outline.svg"
+              alt="Abstract letter D with a thin outline"
+            />
+            <img
+              class="placeholder-img dark-only"
               src="logo/logo-white-outline.svg"
-              id="logo_enlarged"
               alt="Abstract letter D with a thin outline"
             />
           </div>
@@ -898,7 +910,7 @@
       </section>
       <section id="projects" class="projects hidden">
         <h3 class="subheading">Projects</h3>
-        <div class="projects-grid" id="projects-grid"></div>
+        <div class="projects-grid" id="projects-grid" data-limit="4"></div>
         <a href="projects" class="cta-button">
           View More Projects
           <svg

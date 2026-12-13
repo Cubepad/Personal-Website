@@ -106,6 +106,62 @@ footer::before {
   font-weight: normal;
 }
 
+/* Copied (app.js adds .copied for a couple of seconds): the icon rewinds and
+   a tick draws in its place, and the label rolls over to "Copied". Each line
+   has pathLength="1", so a dash of length 1 is the whole line; shifting the
+   dash along hides or reveals it. */
+.copy-shape,
+.copy-tick {
+  stroke-dasharray: 1 2;
+}
+
+.copy-shape {
+  transition: stroke-dashoffset 0.35s cubic-bezier(0.65, 0, 0.35, 1) 0.15s;
+}
+
+.copy-tick {
+  stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 0.2s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.copied .copy-shape {
+  stroke-dashoffset: 1.05;
+  transition-duration: 0.2s;
+  transition-delay: 0s;
+}
+
+.copied .copy-tick {
+  stroke-dashoffset: 0;
+  transition-duration: 0.35s;
+  transition-delay: 0.15s;
+}
+
+/* both labels share one cell; the button keeps its width while they swap */
+.copy-label {
+  display: grid;
+  overflow: hidden;
+}
+
+.copy-label > * {
+  grid-area: 1 / 1;
+  transition: transform 0.45s var(--ease-spring), opacity 0.25s var(--ease-out);
+}
+
+.copy-done {
+  opacity: 0;
+  transform: translateY(110%);
+}
+
+.copied .copy-label > :first-child {
+  opacity: 0;
+  transform: translateY(-110%);
+}
+
+.copied .copy-done {
+  opacity: 1;
+  transform: none;
+}
+
 /* ---------- Link tiles ---------- */
 .footer-links {
   display: grid;
@@ -177,6 +233,77 @@ footer::before {
   color: var(--text-color);
 }
 
+.footer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-lg);
+}
+
+/* "Reduce motion" switch (app.js). Same small mono style as "Back to top". */
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  /* taller hit area than the small text, without changing the layout */
+  padding: 0.625rem 0;
+  margin-block: -0.625rem;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-color);
+  transition: color var(--dur) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.motion-toggle[hidden] {
+  display: none;
+}
+
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.125rem;
+  height: 1.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background-color: var(--blur-button-background-color);
+  box-shadow: var(--button-box-shadow);
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+
+/* the knob slides across with a bounce, and squishes while pressed */
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.1875rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--text-color);
+  translate: 0 -50%;
+  transition: translate var(--dur) var(--ease-bounce), scale var(--dur-fast) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+
+.motion-toggle:active .switch::after {
+  scale: 1.3 0.85;
+}
+
+.motion-toggle[aria-checked="true"] .switch {
+  background-color: var(--accent);
+  border-color: transparent;
+}
+
+.motion-toggle[aria-checked="true"] .switch::after {
+  translate: 0.875rem -50%;
+  background: rgb(255, 255, 255);
+}
+
 .back-to-top {
   /* taller hit area than the small text, without changing the layout */
   padding-block: 0.625rem;
@@ -199,7 +326,8 @@ footer::before {
 
   .footer-link:hover .footer-link-icon,
   .footer-link:hover .footer-link-arrow,
-  .back-to-top:hover {
+  .back-to-top:hover,
+  .motion-toggle:hover {
     color: var(--title-color);
   }
 

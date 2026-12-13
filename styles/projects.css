@@ -70,8 +70,12 @@
   opacity: 0;
 }
 
+/* the screenshot link fills its frame, so the image already has its 16:9 size
+   while loading (otherwise the card jumps taller when it arrives) */
 .project-image-container a {
-  display: inline-flex;
+  display: flex;
+  flex: 1;
+  min-width: 0;
 }
 
 /* the frame clips its overflow, so draw the screenshot link's focus ring inside it */
@@ -206,7 +210,9 @@
 /* ---------- Stacking project cards (desktop) ----------
    Each card sticks under the header, offset a little more than the one before,
    and the next card slides over it. project.js sets --stack (0 = uncovered,
-   1 = fully covered); covered cards shrink and dim slightly. */
+   1 = fully covered); covered cards shrink, dim and tip back slightly, like a
+   card leaning back into the deck. The tilt pivots on the top edge, so the
+   visible strip stays put (project.js measures from it). */
 @media (min-width: 769px) and (min-height: 640px) {
   .projects-grid {
     flex-direction: column;
@@ -219,7 +225,8 @@
     position: sticky;
     top: calc(7rem + var(--i, 0) * 1.25rem);
     transform-origin: center top;
-    transform: scale(calc(1 - var(--stack, 0) * 0.06));
+    transform: perspective(1600px) rotateX(calc(var(--stack, 0) * 7deg))
+      scale(calc(1 - var(--stack, 0) * 0.06));
     background: var(--card-solid);
     backdrop-filter: blur(20px) saturate(140%);
     -webkit-backdrop-filter: blur(20px) saturate(140%);
@@ -610,12 +617,11 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .modal-gallery::after {
-    animation: none;
-  }
+/* reduced motion (main.css) */
+.reduce-motion .modal-gallery::after {
+  animation: none;
+}
 
-  .modal-content {
-    transition: none;
-  }
+.reduce-motion .modal-content {
+  transition: none;
 }

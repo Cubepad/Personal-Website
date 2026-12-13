@@ -20,6 +20,42 @@ const infoSVG = `
 
 const techStack = (tech = []) => tech.map((t) => `<span>${t}</span>`).join("");
 
+// The footer's "Reduce motion" switch (or the device setting) sets this class
+const motionReduced = () => document.documentElement.classList.contains("reduce-motion");
+
+// Smaller copies of the screenshots, so phones and small screens download and
+// decode a fraction of the pixels (the Cubepad original alone is 4200px wide).
+// Each image listed here, with its original width, has copies in /images named
+// <name>-640.webp, -960, -1280 and -1920 for every size below the original.
+// Images that aren't listed are simply used as they are.
+const IMAGE_WIDTHS = {
+  "/images/buckets.webp": 1920,
+  "/images/cubepad.webp": 4200,
+  "/images/pureride.webp": 3200,
+};
+const COPY_WIDTHS = [640, 960, 1280, 1920];
+
+function srcset(src) {
+  const full = IMAGE_WIDTHS[src];
+  if (!full) return "";
+  const copies = COPY_WIDTHS.filter((w) => w < full).map((w) => `${src.replace(/\.webp$/, `-${w}.webp`)} ${w}w`);
+  if (full <= 1920) copies.push(`${src} ${full}w`); // the original is small enough to be the largest size
+  return copies.join(", ");
+}
+
+// How wide each kind of image is drawn (the card and modal layouts in
+// projects.css), so the browser can pick the right copy
+const SIZES = {
+  software: "(max-width: 768px) calc(96vw - 3.5rem), (max-width: 1024px) calc(62.8vw - 1.7rem), min(calc(57.1vw - 1.7rem), 890px)",
+  hardware: "(max-width: 768px) calc(96vw - 3.5rem), (max-width: 1024px) calc(44vw - 2.75rem), min(calc(40vw - 2.75rem), 600px)",
+  gallery: "(max-width: 860px) calc(100vw - 3rem), (min-width: 1600px) 860px, 720px",
+};
+
+function imageSource(src, sizes) {
+  const set = srcset(src);
+  return set ? `src="${src}" srcset="${set}" sizes="${sizes}"` : `src="${src}"`;
+}
+
 // An optional `data-limit` on the container caps how many cards are shown.
 function renderSoftwareProjects(list, containerId) {
   const container = document.getElementById(containerId);
@@ -31,7 +67,7 @@ function renderSoftwareProjects(list, containerId) {
   container.innerHTML = items.map((p, i) => {
     // the first card on the full projects page is on screen at load; everything else waits
     const lazy = i > 0 || container.dataset.limit ? 'loading="lazy"' : 'fetchpriority="high"';
-    const image = `<img src="${p.image}" class="project-image" alt="${p.imageAlt}" ${lazy} decoding="async" />`;
+    const image = `<img ${imageSource(p.image, SIZES.software)} class="project-image" alt="${p.imageAlt}" ${lazy} decoding="async" />`;
 
     const imageBlock = p.url
       ? `<a href="${p.url}" target="_blank" rel="noopener" aria-label="Check out the ${p.title} Website">${image}</a>`
@@ -70,7 +106,7 @@ function renderHardwareProjects(data, containerId) {
   container.innerHTML = Object.entries(data).map(([key, p], i) => `
     <div class="arduino-project-card" style="--i:${i}">
       <div class="project-image-container">
-        <img src="${p.images[0]}" class="project-image" alt="${p.title} thumbnail" loading="lazy" decoding="async" />
+        <img ${imageSource(p.images[0], SIZES.hardware)} class="project-image" alt="${p.title} thumbnail" loading="lazy" decoding="async" />
       </div>
       <div class="project-info">
         <div class="project-text">
@@ -114,7 +150,6 @@ function initProjectModal(data) {
 
   // Card screenshot <-> gallery image morph (View Transitions; styles in main.css).
   // `from` carries the shared name in the old state, `to` in the new one.
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // The morph is drawn on a layer above the whole page, so it must never start
   // or end partly under the fixed header (it would show on top of it).
   const header = document.querySelector(".header");
@@ -122,7 +157,7 @@ function initProjectModal(data) {
   let morphId = 0;
 
   function morph(from, to, update, clipTop = 0) {
-    if (!document.startViewTransition || reduceMotion.matches || !from || !to) return update();
+    if (!document.startViewTransition || motionReduced() || !from || !to) return update();
     const root = document.documentElement;
     const id = ++morphId;
     root.classList.add("vt-modal");
@@ -143,6 +178,15 @@ function initProjectModal(data) {
     });
   }
 
+  // A gallery image (or a detached one to preload it) at the size the gallery
+  // draws it, so preloading fetches the same copy that will be shown
+  const setSource = (img, src) => {
+    img.sizes = SIZES.gallery;
+    img.srcset = srcset(src);
+    img.src = src;
+    return img;
+  };
+
   // Swap the image only once the new one has loaded, so the old image fades
   // out, the gallery keeps its reserved size, and the new one fades in.
   function showImage(index, instant = false) {
@@ -161,7 +205,7 @@ function initProjectModal(data) {
         gallery.classList.remove("is-loading");
         modalImage.classList.remove("is-changing");
       };
-      modalImage.src = src;
+      setSource(modalImage, src);
       modalImage.alt = `${modalTitle.textContent} - image ${currentIndex + 1}`;
       (modalImage.decode ? modalImage.decode() : Promise.resolve()).then(reveal, reveal);
     };
@@ -173,9 +217,7 @@ function initProjectModal(data) {
     } else {
       modalImage.classList.add("is-changing");
       transitionTimeout = setTimeout(() => {
-        const pending = new Image();
-        pending.src = src;
-        if (!pending.complete) gallery.classList.add("is-loading");
+        if (!setSource(new Image(), src).complete) gallery.classList.add("is-loading");
         swap();
       }, 200);
     }
@@ -198,8 +240,9 @@ function initProjectModal(data) {
       .join("");
 
     // warm the cache so switching images is instant
-    for (const src of currentImages) new Image().src = src;
+    for (const src of currentImages) setSource(new Image(), src);
 
+    modalImage.removeAttribute("srcset");
     modalImage.removeAttribute("src");
     showImage(0, true);
     modal.querySelector(".modal-content").scrollTop = 0;
@@ -268,18 +311,18 @@ function initProjectModal(data) {
 
 // Stacking cards: on desktop each software card sticks under the header and the
 // next one slides over it (styles in projects.css). Here we measure how much of
-// each card is covered and expose it as --stack (0-1), which shrinks and dims it.
+// each card is covered and expose it as --stack (0-1), which shrinks, dims and
+// tips it back.
 function initProjectStack() {
   const grids = [...document.querySelectorAll(".projects-grid")];
   if (!grids.length) return;
 
   const stackingOn = matchMedia("(min-width: 769px) and (min-height: 640px)");
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let queued = false;
 
   function update() {
     queued = false;
-    const active = stackingOn.matches && !reduceMotion.matches;
+    const active = stackingOn.matches && !motionReduced();
     for (const grid of grids) {
       const box = grid.getBoundingClientRect();
       if (active && (box.bottom < 0 || box.top > innerHeight)) continue; // off-screen
@@ -306,6 +349,7 @@ function initProjectStack() {
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", schedule);
   stackingOn.addEventListener("change", schedule);
+  document.addEventListener("motionchange", schedule); // the footer switch (app.js)
   update();
 }
 

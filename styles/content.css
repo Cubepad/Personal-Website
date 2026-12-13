@@ -223,7 +223,8 @@
   transition: opacity var(--dur-slow) var(--ease-out);
 }
 
-.about-statement .word.lit {
+.about-statement .word.lit,
+.reduce-motion .about-statement .word {
   opacity: 1;
 }
 

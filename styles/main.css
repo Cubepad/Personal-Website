@@ -263,6 +263,12 @@ html {
   scroll-padding-top: 90px;
 }
 
+/* arriving from another page at a #section: land there, don't glide down from
+   the top (the inline script adds .loading, app.js removes it after load) */
+html.loading {
+  scroll-behavior: auto;
+}
+
 body {
   /* solid base under the gradient layer; it also becomes the browser canvas,
      so page transitions fade through the theme colour instead of white */
@@ -437,6 +443,16 @@ h1 {
 /* section headings rise inside a mask, like the name in the hero (content.css) */
 .show .subheading > span {
   animation: hero-line-rise 0.9s var(--ease-spring) 0.05s backwards;
+}
+
+/* Arriving from the home page, the project cards fly into place (page
+   transition, app.js), so their section skips its own reveal and cascade */
+.hidden.arrived {
+  transition: none;
+}
+
+.show.arrived .projects-grid > * {
+  animation: none;
 }
 
 /* ---------- Shared keyframes ---------- */
@@ -646,35 +662,34 @@ html.vt-modal :is(.modal, .modal-content, .gallery-main-image) {
   transition: none !important;
 }
 
-/* Page transitions: moving between pages (home, projects, 404) cross-fades
-   instead of flashing white. The "page" type keeps this separate from the
-   theme-switch fade above. Browsers without support just navigate normally. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-    types: page;
-  }
+/* Page transitions (home, projects, 404). The page cross-fades in place: the
+   browser's fade adds the two pages together, so whatever is identical on both
+   (the header, the background) stays perfectly still while the content
+   changes, and the new page then plays its own entrance. app.js starts the new
+   page's header and nav pill where the old page left them, and between home
+   and projects names the project cards so they fly to their new places. The
+   "page" type keeps this apart from the theme and modal transitions above.
+   With reduced motion app.js skips it; other browsers just navigate. */
+@view-transition {
+  navigation: auto;
+  types: page;
 }
 
-html:active-view-transition-type(page)::view-transition-old(root) {
-  animation: page-out 0.25s var(--ease-out) both;
-}
-
+html:active-view-transition-type(page)::view-transition-old(root),
 html:active-view-transition-type(page)::view-transition-new(root) {
-  animation: page-in 0.45s var(--ease-out) both;
+  animation-duration: 0.4s;
 }
 
-@keyframes page-out {
-  to {
-    opacity: 0;
-  }
+/* the project cards glide over with a little overshoot, fanning out one after
+   another (app.js staggers them); old and new card snapshots swap quickly */
+html:active-view-transition-type(page)::view-transition-group(.project-card) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.34, 1.25, 0.64, 1);
 }
 
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
+html:active-view-transition-type(page)::view-transition-old(.project-card),
+html:active-view-transition-type(page)::view-transition-new(.project-card) {
+  animation-duration: 0.35s;
 }
 
 /* ---------- Grain ----------
@@ -690,11 +705,28 @@ body::after {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ---------- Reduced motion: keep fades instant and drop movement ---------- */
+/* ---------- Reduced motion: keep fades instant and drop movement ----------
+   On when the footer's "Reduce motion" switch is, which starts from the
+   device setting (the inline script adds .reduce-motion). Without
+   JavaScript the device setting applies directly. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+
+html.reduce-motion {
+  scroll-behavior: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not(.js) *,
+  html:not(.js) *::before,
+  html:not(.js) *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
@@ -702,7 +734,7 @@ body::after {
     transition-delay: 0s !important;
   }
 
-  html {
+  html:not(.js) {
     scroll-behavior: auto;
   }
 }

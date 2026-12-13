@@ -150,6 +150,11 @@ a:has(.logo-container) {
   transition: opacity 0.2s ease;
 }
 
+/* placed instantly when a page transition hands it over (app.js) */
+.nav-indicator.instant {
+  transition: none;
+}
+
 .theme-button {
   position: relative;
   isolation: isolate; /* keeps the hover layer behind the icon */
@@ -184,6 +189,47 @@ a:has(.logo-container) {
 .theme-button:active::before {
   opacity: 1;
   transition-duration: var(--dur-fast);
+}
+
+/* ---------- Island ----------
+   A small capsule that drops out of the header with a short confirmation
+   ("Email copied", "Light mode on"). app.js fills it, adds .open and springs
+   it in and out. It stays in the accessibility tree (no display/visibility
+   changes) so screen readers announce the message. */
+.island {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--header-background-color);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: var(--card-box-shadow);
+  color: var(--title-color);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.island.open {
+  opacity: 1;
+}
+
+.island svg {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--accent);
 }
 
 /* the newly shown icon spins in after a toggle (.spin is added by app.js) */

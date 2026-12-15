@@ -24,13 +24,13 @@ const techStack = (tech = []) => tech.map((t) => `<span>${t}</span>`).join("");
 const motionReduced = () => document.documentElement.classList.contains("reduce-motion");
 
 // Smaller copies of the screenshots, so phones and small screens download and
-// decode a fraction of the pixels (the Cubepad original alone is 4200px wide).
+// decode a fraction of the pixels (the PureRide original alone is 3200px wide).
 // Each image listed here, with its original width, has copies in /images named
 // <name>-640.webp, -960, -1280 and -1920 for every size below the original.
 // Images that aren't listed are simply used as they are.
 const IMAGE_WIDTHS = {
   "/images/buckets.webp": 1920,
-  "/images/cubepad.webp": 4200,
+  "/images/cubepad2.webp": 2851,
   "/images/pureride.webp": 3200,
 };
 const COPY_WIDTHS = [640, 960, 1280, 1920];

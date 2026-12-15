@@ -12,7 +12,7 @@ const softwareProjects = [
   {
     title: "Cubepad",
     description: "Cubepad is a comprehensive guide designed to teach people how to solve the cube in a clear, engaging way, with interactive tutorials.",
-    image: "/images/cubepad.webp",
+    image: "/images/cubepad2.webp",
     imageAlt: "Screenshot of Cubepad website homepage",
     url: "https://cubepad.pages.dev",
     tech: ["TypeScript", "React.js", "Cubing.js", "Mantine UI Library"]
@@ -36,9 +36,9 @@ const hardwareProjects = {
     tech: ["ESP32-S3", "C++"],
     images: [
       "/images/pureride.webp",
-      "/images/cubepad.webp",
-      "/images/cubepad.webp",
-      "/images/cubepad.webp"
+      "/images/cubepad2.webp",
+      "/images/cubepad2.webp",
+      "/images/cubepad2.webp"
     ]
   }
   // add more hardware projects here with a new key, e.g. "arduino-2": { ... }

@@ -17,45 +17,6 @@
   // instead of smooth-scrolling down from the top (main.css, html.loading)
   addEventListener("load", () => requestAnimationFrame(() => root.classList.remove("loading")), { once: true });
 
-  /* ---------- Island ----------
-     A small capsule that drops out of the header with a short confirmation
-     ("Email copied", "Light mode on"). It's also a live region, so screen
-     readers hear the same message. */
-  const island = document.querySelector(".island");
-  const icon = (paths) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-  const ICONS = {
-    check: icon('<path d="M5 12l5 5l10 -10" />'),
-    sun: icon('<path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" />'),
-    moon: icon('<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />'),
-  };
-  // springs out of the header (stretched wide, then settling), and tucks back in
-  const POP = [
-    { opacity: 0, transform: "translateY(-0.6rem) scale(0.45, 0.3)" },
-    { opacity: 1, transform: "translateY(0) scale(1.08, 0.9)", offset: 0.45 },
-    { transform: "scale(0.97, 1.04)", offset: 0.7 },
-    { transform: "none" },
-  ];
-  const TUCK = [{ opacity: 1 }, { opacity: 0, transform: "translateY(-0.5rem) scale(0.6, 0.4)" }];
-  let islandTimer = 0;
-
-  function notify(text, glyph = "check") {
-    if (!island) return;
-    clearTimeout(islandTimer);
-    island.getAnimations().forEach((a) => a.cancel());
-    island.innerHTML = `${ICONS[glyph]}<span>${text}</span>`;
-    island.classList.add("open");
-    if (!motionReduced() && island.animate) island.animate(POP, { duration: 600, easing: "ease-out" });
-    islandTimer = setTimeout(() => {
-      const close = () => {
-        island.classList.remove("open");
-        island.textContent = "";
-      };
-      if (motionReduced() || !island.animate) return close();
-      island.animate(TUCK, { duration: 260, easing: "ease-in", fill: "forwards" }).finished.then(close, () => {});
-    }, 1800);
-  }
-
   /* ---------- 1. Theme ---------- */
   // The inline script at the top of <body> applies the initial theme; logos and the
   // toggle icon switch via the .light-only / .dark-only CSS classes.
@@ -66,7 +27,6 @@
     const isLight = document.body.classList.toggle("light-theme");
     $("theme-color-meta")?.setAttribute("content", isLight ? "rgb(195, 202, 236)" : "rgb(8, 8, 16)");
     localStorage.setItem("theme", isLight ? "light" : "dark");
-    notify(isLight ? "Light mode on" : "Dark mode on", isLight ? "sun" : "moon");
   }
 
   themeBtn?.addEventListener("click", () => {
@@ -271,8 +231,8 @@
   /* ---------- Copy email / phone ----------
      Clicking copies the address or number instead of opening whatever mail or
      phone app happens to be set up: the button squishes, its icon redraws
-     into a tick and the label rolls over to "Copied" (footer.css), and the
-     island confirms it. If copying isn't allowed, the link opens as before. */
+     into a tick and the label rolls over to "Copied" (footer.css), and
+     screen readers hear the new name. If copying isn't allowed, the link opens as before. */
   if (navigator.clipboard) {
     const SQUISH = [1, [1.06, 0.88], [0.97, 1.05], [1.01, 0.98], 1].map((s) => ({
       transform: s === 1 ? "scale(1)" : `scale(${s[0]}, ${s[1]})`,
@@ -290,10 +250,13 @@
           return;
         }
         btn.classList.add("copied");
+        btn.setAttribute("aria-label", btn.dataset.copied);
         clearTimeout(reset);
-        reset = setTimeout(() => btn.classList.remove("copied"), 2000);
+        reset = setTimeout(() => {
+          btn.classList.remove("copied");
+          btn.setAttribute("aria-label", btn.dataset.label);
+        }, 2000);
         if (!motionReduced()) btn.animate(SQUISH, { duration: 500, easing: "ease-out", composite: "add" });
-        notify(btn.dataset.copied);
       });
     }
   }
@@ -311,10 +274,7 @@
   if (motionSwitch) {
     motionSwitch.hidden = false;
     motionSwitch.setAttribute("aria-checked", String(motionReduced()));
-    motionSwitch.addEventListener("click", () => {
-      setMotion(!motionReduced(), true);
-      notify(motionReduced() ? "Reduced motion on" : "Reduced motion off");
-    });
+    motionSwitch.addEventListener("click", () => setMotion(!motionReduced(), true));
   }
   // follow the device setting until the visitor makes their own choice here
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {

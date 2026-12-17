@@ -7,7 +7,7 @@ const softwareProjects = [
     image: "/images/buckets.webp",
     imageAlt: "Screenshot of Buckets app",
     url: "https://github.com/Cubepad/buckets", 
-    tech: ["React Native", "Typescript", "Expo", "React Native Paper"]
+    tech: ["Kotlin", "Jetpack Compose", "Material 3", "Room"]
   },
   {
     title: "Cubepad",
@@ -18,12 +18,12 @@ const softwareProjects = [
     tech: ["TypeScript", "React.js", "Cubing.js", "Mantine UI Library"]
   },
   {
-    title: "PureRide Services",
-    description: "PureRide provides expert bike service and repair with professional-grade, affordable options tailored for the community.",
-    image: "/images/pureride.webp",
-    imageAlt: "Screenshot of PureRide website homepage",
-    url: "https://pureride.pages.dev",
-    tech: ["HTML", "CSS", "JavaScript"]
+    title: "Neatly",
+    description: "Neatly is a private, offline-first Android notes app that keeps encrypted notes, checklists, photos, and reminders in one place.",
+    image: "/images/neatly.webp",
+    imageAlt: "Screenshots of Neatly app",
+    url: "https://github.com/Cubepad/neatly-android",
+    tech: ["Kotlin", "Jetpack Compose", "Material 3 Expressive", "Room"]
   }
 ];
 
@@ -35,7 +35,7 @@ const hardwareProjects = {
     description: "A small game console powered by an esp32-s3 mini and a 2 inch display to play simple games in a portable way.",
     tech: ["ESP32-S3", "C++"],
     images: [
-      "/images/pureride.webp",
+      "/images/cubepad2.webp",
       "/images/cubepad2.webp",
       "/images/cubepad2.webp",
       "/images/cubepad2.webp"

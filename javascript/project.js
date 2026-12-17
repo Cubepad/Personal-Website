@@ -24,14 +24,14 @@ const techStack = (tech = []) => tech.map((t) => `<span>${t}</span>`).join("");
 const motionReduced = () => document.documentElement.classList.contains("reduce-motion");
 
 // Smaller copies of the screenshots, so phones and small screens download and
-// decode a fraction of the pixels (the PureRide original alone is 3200px wide).
+// decode a fraction of the pixels (the Cubepad original alone is 2851px wide).
 // Each image listed here, with its original width, has copies in /images named
 // <name>-640.webp, -960, -1280 and -1920 for every size below the original.
 // Images that aren't listed are simply used as they are.
 const IMAGE_WIDTHS = {
   "/images/buckets.webp": 1920,
   "/images/cubepad2.webp": 2851,
-  "/images/pureride.webp": 3200,
+  "/images/neatly.webp": 2000,
 };
 const COPY_WIDTHS = [640, 960, 1280, 1920];
 
@@ -46,7 +46,7 @@ function srcset(src) {
 // How wide each kind of image is drawn (the card and modal layouts in
 // projects.css), so the browser can pick the right copy
 const SIZES = {
-  software: "(max-width: 768px) calc(96vw - 3.5rem), (max-width: 1024px) calc(62.8vw - 1.7rem), min(calc(57.1vw - 1.7rem), 890px)",
+  software: "(max-width: 768px) calc(96vw - 3.5rem), (max-width: 900px) calc(88vw - 1.6rem), (max-width: 1024px) calc(52.8vw - 1.4rem), (max-width: 1240px) calc(48vw - 1.4rem), min(calc(57.1vw - 1.7rem), 890px)",
   hardware: "(max-width: 768px) calc(96vw - 3.5rem), (max-width: 1024px) calc(44vw - 2.75rem), min(calc(40vw - 2.75rem), 600px)",
   gallery: "(max-width: 860px) calc(100vw - 3rem), (min-width: 1600px) 860px, 720px",
 };
@@ -317,7 +317,7 @@ function initProjectStack() {
   const grids = [...document.querySelectorAll(".projects-grid")];
   if (!grids.length) return;
 
-  const stackingOn = matchMedia("(min-width: 769px) and (min-height: 640px)");
+  const stackingOn = matchMedia("(min-width: 901px) and (min-height: 640px)");
   let queued = false;
 
   function update() {

@@ -96,7 +96,7 @@
 /* Software cards sit side by side with their text on wider screens; keep the
    frame hugging the 16:9 screenshot instead of stretching to the text column's
    height (which made object-fit crop the sides at tablet widths). */
-@media (min-width: 769px) {
+@media (min-width: 901px) {
   .project-card .project-image-container {
     align-self: flex-start;
   }
@@ -213,7 +213,7 @@
    1 = fully covered); covered cards shrink, dim and tip back slightly, like a
    card leaning back into the deck. The tilt pivots on the top edge, so the
    visible strip stays put (project.js measures from it). */
-@media (min-width: 769px) and (min-height: 640px) {
+@media (min-width: 901px) and (min-height: 640px) {
   .projects-grid {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -245,6 +245,62 @@
 }
 
 /* ---------- Responsive ---------- */
+/* Small laptops: the text column gets a bigger share and tighter type, so it
+   stays about as tall as the screenshot instead of leaving a gap under it */
+@media (min-width: 901px) and (max-width: 1240px) {
+  .project-card .project-image-container {
+    flex: 3;
+  }
+
+  .project-card .project-text {
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  .project-card .project-index {
+    font-size: 1.75rem;
+  }
+
+  .project-card .project-info p {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .project-card .tech-stack {
+    gap: 0.375rem;
+  }
+
+  .project-card .tech-stack span {
+    font-size: 0.75rem;
+  }
+}
+
+/* Tablets: too narrow for two columns, so the screenshot goes on top, with the
+   text and button side by side below it */
+@media (max-width: 900px) {
+  .project-card {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 900px) {
+  .project-card .project-info {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 1rem;
+  }
+
+  .project-card .project-text {
+    flex: 1;
+  }
+
+  .project-card .visit-button {
+    flex-shrink: 0;
+    width: auto;
+    margin: 0 0.25rem 0.75rem 0;
+  }
+}
+
 @media (max-width: 768px) {
   .projects-grid,
   .arduino-projects-grid {
@@ -253,11 +309,6 @@
 
   .arduino-projects-grid {
     grid-template-columns: 1fr;
-  }
-
-  .project-card {
-    flex-direction: column;
-    gap: 0;
   }
 
   .project-image {

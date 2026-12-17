@@ -5,7 +5,7 @@ const softwareProjects = [
     title: "Buckets",
     description: "Buckets is a basketball scoreboard app for tracking games, scores, stats, and game history with a clean interface.",
     image: "/images/buckets.webp",
-    imageAlt: "Screenshot of Buckets app",
+    imageAlt: "Screenshots of Buckets app",
     url: "https://github.com/Cubepad/buckets", 
     tech: ["Kotlin", "Jetpack Compose", "Material 3", "Room"]
   },

@@ -100,11 +100,46 @@ function renderSoftwareProjects(list, containerId) {
 }
 
 
+// Shown while there are no hardware projects to list: two plugs that draw
+// themselves in, cords first, then the plugs, then the prongs that join them
+// (--d is the order; the animation is in projects.css)
+const comingSoonCard = `
+  <div class="arduino-project-card coming-soon">
+    <div class="coming-soon-art" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"
+        class="icon icon-tabler icons-tabler-outline icon-tabler-plug-connected">
+        <g style="--d:0">
+          <path pathLength="1" d="M3 21l2.5 -2.5" />
+          <path pathLength="1" d="M21 3l-2.5 2.5" />
+        </g>
+        <g style="--d:1">
+          <path pathLength="1" d="M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5" />
+          <path pathLength="1" d="M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5" />
+        </g>
+        <g style="--d:3">
+          <path pathLength="1" d="M10 11l-2 2" />
+          <path pathLength="1" d="M13 14l-2 2" />
+        </g>
+      </svg>
+    </div>
+    <div class="coming-soon-text">
+      <h3>Coming soon</h3>
+      <p>Hardware projects are on the way. They’ll show up here once they’re ready.</p>
+    </div>
+  </div>`;
+
 function renderHardwareProjects(data, containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  container.innerHTML = Object.entries(data).map(([key, p], i) => `
+  const visible = Object.entries(data).filter(([, p]) => !p.hidden);
+  if (!visible.length) {
+    container.innerHTML = comingSoonCard;
+    return;
+  }
+
+  container.innerHTML = visible.map(([key, p], i) => `
     <div class="arduino-project-card" style="--i:${i}">
       <div class="project-image-container">
         <img ${imageSource(p.images[0], SIZES.hardware)} class="project-image" alt="${p.title} thumbnail" loading="lazy" decoding="async" />

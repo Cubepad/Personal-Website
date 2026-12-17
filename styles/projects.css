@@ -191,6 +191,99 @@
   border: 1px solid var(--border-color);
 }
 
+/* ---------- Hardware "Coming soon" card ----------
+   Laid out like a software card (text left, framed picture right); the frame
+   is a piece of perfboard with a Tabler icon on it. */
+.coming-soon {
+  grid-column: 1 / -1;
+  justify-self: center;
+  flex-direction: row-reverse;
+  width: min(100%, 50rem);
+}
+
+.coming-soon-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1.3;
+  min-height: 17rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--button-background-color);
+  overflow: hidden;
+}
+
+/* the holes of the perfboard, fading out around the icon */
+.coming-soon-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  color: var(--text-color);
+  background: radial-gradient(circle, currentColor 1.25px, transparent 1.75px) center / 1.25rem 1.25rem;
+  opacity: 0.4;
+  -webkit-mask-image: radial-gradient(closest-side, transparent 45%, #000 100%);
+  mask-image: radial-gradient(closest-side, transparent 45%, #000 100%);
+}
+
+.coming-soon-art svg {
+  position: relative;
+  width: 8.5rem;
+  height: 8.5rem;
+  color: var(--title-color);
+}
+
+.coming-soon-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.coming-soon-text h3 {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--title-color);
+}
+
+.coming-soon-text p {
+  line-height: 1.6;
+  color: var(--text-color);
+  text-wrap: pretty;
+}
+
+/* Same pen-plotter effect as the skill icons (icon-draw, skills.css). The
+   scroll-in runs on the groups (dashoffset is inherited) and the hover redraw on
+   the lines, so ending a hover never replays the scroll-in. */
+.coming-soon-art svg {
+  stroke-dasharray: 1 2;
+}
+
+.show .coming-soon-art g {
+  animation: icon-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  animation-delay: calc(var(--d) * 0.35s + 0.4s);
+}
+
+@media (hover: hover) {
+  .coming-soon:hover .coming-soon-art path {
+    animation: icon-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+    animation-delay: calc(var(--d) * 0.2s);
+  }
+}
+
+@media (max-width: 600px) {
+  .coming-soon {
+    flex-direction: column;
+  }
+
+  .coming-soon-art {
+    flex: none;
+    min-height: 13rem;
+  }
+}
+
 /* ---------- Hover (mouse / trackpad) ---------- */
 @media (hover: hover) {
   .project-card:hover .project-image,

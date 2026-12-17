@@ -37,8 +37,11 @@ const softwareProjects = [
 
 // HARDWARE PROJECTS — shown as cards that open a modal with an image gallery.
 // `images[0]` is used as the card thumbnail; all of `images` are shown in the gallery.
+// Add `hidden: true` to keep a project here without showing it. While every project
+// is hidden, the section shows a "Coming soon" card instead.
 const hardwareProjects = {
   "arduino-1": {
+    hidden: true, // placeholder; remove this line to show the card
     title: "Mini Game Console",
     description: "A small game console powered by an esp32-s3 mini and a 2 inch display to play simple games in a portable way.",
     tech: ["ESP32-S3", "C++"],

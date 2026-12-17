@@ -24,6 +24,14 @@ const softwareProjects = [
     imageAlt: "Screenshots of Neatly app",
     url: "https://github.com/Cubepad/neatly-android",
     tech: ["Kotlin", "Jetpack Compose", "Material 3 Expressive", "Room"]
+  },
+  {
+    title: "Hammock",
+    description: "Hammock is an Android app for keeping track of the movies, TV shows, games, and books you want to get to, with no account needed.",
+    image: "/images/hammock.webp",
+    imageAlt: "Screenshots of Hammock app",
+    url: "https://github.com/Cubepad/Hammock",
+    tech: ["Kotlin", "Jetpack Compose", "Material 3 Expressive", "Room"]
   }
 ];
 

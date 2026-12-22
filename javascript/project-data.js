@@ -32,6 +32,14 @@ const softwareProjects = [
     imageAlt: "Screenshots of Hammock app",
     url: "https://github.com/Cubepad/Hammock",
     tech: ["Kotlin", "Jetpack Compose", "Material 3 Expressive", "Room"]
+  },
+  {
+    title: "Pivot",
+    description: "Pivot is a fast Windows app for exploring NBA stats, with live scores, player comparisons, and every season back to 1946.",
+    image: "/images/pivot.webp",
+    imageAlt: "Screenshots of Pivot app",
+    url: "https://github.com/Cubepad/pivot",
+    tech: ["C#", ".NET 10", "WinUI 3", "SQLite"]
   }
 ];
 

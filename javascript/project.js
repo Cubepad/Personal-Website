@@ -33,6 +33,7 @@ const IMAGE_WIDTHS = {
   "/images/cubepad2.webp": 2851,
   "/images/neatly.webp": 2000,
   "/images/hammock.webp": 2000,
+  "/images/pivot.webp": 2000,
 };
 const COPY_WIDTHS = [640, 960, 1280, 1920];
 

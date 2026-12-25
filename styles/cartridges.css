@@ -294,6 +294,96 @@ html,
   animation: icon-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) backwards;
 }
 
+/* dark glass over the screen's light, for when it's asleep or switched off */
+.handheld-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: var(--screen-off);
+  transition: opacity 0.3s var(--ease-out);
+}
+
+.asleep .handheld-screen::before {
+  opacity: 0.72;
+  transition-duration: 1.2s;
+}
+
+.off .handheld-screen::before {
+  z-index: 1;
+  opacity: 1;
+  transition: none;
+}
+
+/* What it dreams of: the cartridges' logos going round the site's own (main.js) */
+.handheld-screen .planet,
+.handheld-screen .orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.handheld-screen .planet {
+  width: 14cqw;
+  height: 14cqw;
+  margin: -7cqw;
+  will-change: transform, opacity;
+}
+
+.handheld-screen .planet > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 24%;
+  /* they come out of the middle one after another */
+  animation: dream-in 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) calc(0.5s + var(--i) * 0.14s) backwards;
+}
+
+.handheld-screen .orbit {
+  width: 70cqw;
+  height: 38cqw;
+  margin: -19cqw -35cqw;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.16;
+  rotate: -0.2rad;
+  animation: orbit-in 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) 0.3s backwards;
+}
+
+.asleep .handheld-screen .mark {
+  width: 21cqw;
+  animation: breathe 5s ease-in-out infinite;
+}
+
+.reduce-motion .handheld-screen :is(.planet, .orbit) {
+  display: none;
+}
+
+@keyframes dream-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes orbit-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
 /* Switched on: dark glass, a line of light that opens up, then what's on the screen */
 .waking .handheld-screen::before,
 .waking .handheld-screen::after {
@@ -420,6 +510,35 @@ html,
     inset 0 0 3px 1px var(--flash-core),
     inset 0 0 16px 2px var(--flash),
     inset 0 0 64px color-mix(in srgb, var(--flash) 60%, transparent);
+}
+
+/* the same energy running along the edge of the header (app.js) */
+.header-edge {
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  /* only the edge itself: everything but the inside */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.header-edge i {
+  position: absolute;
+  inset: 0 auto 0 -8rem;
+  width: 16rem;
+  background: radial-gradient(closest-side, var(--flash-core) 15%, var(--flash) 45%, transparent);
+  background-size: 100% 300%;
+  background-position: center;
+}
+
+.header-edge b {
+  position: absolute;
+  inset: 0;
+  background: var(--flash);
 }
 
 /* browsers fetch a picture again to use it as a mask, so that waits until it's needed */
@@ -1804,15 +1923,45 @@ footer .message-text span {
 
 .contact-menu.ready::before,
 .contact-menu.ready::after {
-  transition: translate 0.45s var(--ease-spring), width 0.45s var(--ease-spring), height 0.45s var(--ease-spring);
+  transition: translate 0.45s var(--ease-spring), width 0.45s var(--ease-spring), height 0.45s var(--ease-spring),
+    transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 
-.contact-menu:has(.contact-row:active)::before,
-.contact-menu:has(.contact-row:active)::after {
-  filter: brightness(0.9);
+/* pressed in, together with what's written on it */
+.contact-menu:has(.contact-row:is(:active, .pressed))::before,
+.contact-menu:has(.contact-row:is(:active, .pressed))::after {
+  transform: translateY(3px) scale(0.98);
+  filter: brightness(0.88);
+}
+
+.contact-menu:has(.contact-row:is(:active, .pressed))::before {
+  box-shadow: var(--key-shadow-small);
+}
+
+.contact-row:is(:active, .pressed) {
+  transform: translateY(3px) scale(0.98);
+}
+
+/* light spreading over the key from where it was pressed (app.js) */
+.key-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.key-light i {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), rgba(190, 212, 255, 0.5) 45%, transparent);
 }
 
 .contact-row {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.125rem 0.75rem;
@@ -1820,7 +1969,7 @@ footer .message-text span {
   padding: clamp(0.75rem, 1.1vw, 1.375rem) var(--pad) clamp(0.875rem, 1.2vw, 1.5rem);
   border-radius: 1.6875rem;
   color: var(--dim);
-  transition: color 0.2s var(--ease-out);
+  transition: color 0.2s var(--ease-out), transform 0.16s var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
 

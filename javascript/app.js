@@ -24,6 +24,7 @@
   let themeSwitch = null; // the latest theme view transition
 
   function toggleTheme() {
+    themeBtn.classList.add("spin"); // the icon that's shown next spins in (header.css)
     const isLight = document.body.classList.toggle("light-theme");
     $("theme-color-meta")?.setAttribute("content", isLight ? "rgb(221, 228, 252)" : "rgb(4, 8, 32)");
     localStorage.setItem("theme", isLight ? "light" : "dark");
@@ -32,16 +33,6 @@
   let waiting = false;
   themeBtn?.addEventListener("click", async () => {
     if (waiting) return;
-    themeBtn.classList.add("spin"); // newly shown icon spins in (header.css)
-    // the header squashes and wobbles like jelly
-    if (!motionReduced()) {
-      header?.animate(
-        [1, [1.025, 0.88], [0.99, 1.05], [1.005, 0.985], 1].map((s) => ({
-          transform: s === 1 ? "scale(1)" : `scale(${s[0]}, ${s[1]})`,
-        })),
-        { duration: 650, easing: "ease-out", composite: "add" }
-      );
-    }
     // The page fades to the new theme while the console turns over, and lands with its
     // shell in the new colour. Where View Transitions aren't supported it switches at once
     if (!document.startViewTransition || motionReduced()) return toggleTheme();
@@ -133,7 +124,7 @@
   let struck = []; // what the last one set moving
   function burst() {
     for (const old of struck) old.cancel();
-    document.querySelectorAll(".burst, .wave").forEach((el) => el.remove());
+    document.querySelectorAll(".burst, .wave, .header-edge").forEach((el) => el.remove());
     const b = handheld.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
     // It keeps the console's shape, so how far out something is is counted in consoles:
     // at 1 it's on the edge of it, at 2 on the edge of one twice the size
@@ -158,16 +149,21 @@
       { duration, delay: start, fill: "both" }
     ).onfinish = () => wave.remove();
 
+    // when it gets to something that far out, in ms from now
+    const share = (out) => Math.min(1, Math.max(0, (out - FROM) / (reach - FROM)));
+    const arrives = (out) => start + duration * (1 - (1 - share(out)) ** (1 / SLOWS));
+    lightEdge((dx, dy) => arrives(consoles(dx, dy)), x, y);
+
     // all the measuring first, then all the moving
     const hits = [];
     for (const el of document.querySelectorAll(HIT)) {
       const c = el.getBoundingClientRect();
       if (!c.width || c.bottom < 0 || c.top > innerHeight || c.right < 0 || c.left > innerWidth) continue;
       const dx = c.left + c.width / 2 - x, dy = c.top + c.height / 2 - y;
-      hits.push([el, dx, dy, Math.hypot(dx, dy) || 1, Math.min(1, Math.max(0, (consoles(dx, dy) - FROM) / (reach - FROM)))]);
+      hits.push([el, dx, dy, Math.hypot(dx, dy) || 1, consoles(dx, dy)]);
     }
     struck = hits.map(([el, dx, dy, far, out]) => {
-      const force = 1 - 0.55 * out;
+      const force = 1 - 0.55 * share(out);
       const push = (el.matches(".cart") ? 22 : 13) * force;
       const at = (k) => `${((dx / far) * push * k).toFixed(1)}px ${((dy / far) * push * k).toFixed(1)}px`;
       const tilt = el.matches(".cart, .skill-key, .hero-button") ? Math.sign(dx) * 5 * force : 0;
@@ -180,9 +176,36 @@
           { translate: at(0.08), rotate: "0deg", offset: 0.8, easing: "ease-in-out" },
           { translate: at(0), rotate: "0deg" },
         ],
-        { duration: 680, delay: start + duration * (1 - (1 - out) ** (1 / SLOWS)), composite: "add" }
+        { duration: 680, delay: arrives(out), composite: "add" }
       );
     });
+  }
+
+  // The header stays where it is: where the wave meets its edge, two lights run along it,
+  // away from the console, and the whole edge glows for a moment
+  function lightEdge(arrives, x, y) {
+    if (!header) return;
+    const b = header.getBoundingClientRect(), dy = b.top + b.height / 2 - y;
+    const edge = Object.assign(document.createElement("div"), { className: "header-edge" });
+    edge.setAttribute("aria-hidden", "true");
+    header.append(edge);
+    const from = Math.min(Math.max(x, b.left), b.right), first = arrives(from - x, dy);
+    let last = first;
+    for (const end of [b.left, b.right]) {
+      const steps = Array.from({ length: 13 }, (_, i) => from + ((end - from) * i) / 12);
+      const times = steps.map((at) => arrives(at - x, dy));
+      const lasts = Math.max(times[12] - first, 1);
+      last = Math.max(last, times[12]);
+      edge.append(document.createElement("i"));
+      edge.lastChild.animate(
+        steps.map((at, i) => ({ translate: `${at - b.left}px`, offset: Math.min(1, (times[i] - first) / lasts) })),
+        { duration: lasts, delay: first, fill: "both" }
+      );
+      edge.lastChild.animate({ opacity: [0, 1, 1, 0], offset: [0, 0.1, 0.75, 1] }, { duration: lasts + 260, delay: first, fill: "both" });
+    }
+    const glow = edge.appendChild(document.createElement("b"));
+    glow.animate({ opacity: [0, 0.85, 0], offset: [0, 0.35, 1] }, { duration: last - first + 750, delay: first, easing: "ease-out", fill: "both" })
+      .onfinish = () => edge.remove();
   }
 
   /* ---------- Motion helpers ---------- */
@@ -229,121 +252,83 @@
     update();
   }
 
-  /* ---------- Jelly shockwave ----------
-     Pressing anywhere on the page sends an invisible wave outward; each line of the
-     name in the hero stretches along the wave's direction as it arrives. Holding keeps it
-     stretched; letting go releases it into a springy wobble. Uses `composite: "add"` so it
-     layers on top of other transforms instead of replacing them. */
-  if (Element.prototype.animate) {
-    const LINES = ".hero-line";
-    const SPEED = 1.6; // px the wave travels per ms
-    const STRETCH = [0.12, -0.08]; // held pose: stretch along the wave, squash across
-    const WOBBLE = [[-0.06, 0.05], [0.025, -0.02]]; // after release
-    let wave = null;
-
-    const pose = (c, sx, sy) =>
-      `rotate(${c.a}deg) scale(${1 + sx * c.k}, ${1 + sy * c.k}) rotate(${-c.a}deg)`;
-
-    function press(x, y) {
-      const vh = innerHeight;
-      const lines = [];
-      for (const el of document.querySelectorAll(LINES)) {
-        const b = el.getBoundingClientRect();
-        if (b.bottom < -100 || b.top > vh + 100 || !b.width) continue; // only what's on screen
-        const dx = b.left + b.width / 2 - x;
-        const dy = b.top + b.height / 2 - y;
-        const d = Math.hypot(dx, dy);
-        const k = Math.max(0.25, 1 - d / 1300) * Math.min(1, Math.max(0.35, 380 / Math.max(b.width, b.height)));
-        const c = { el, k, a: (Math.atan2(dy, dx) * 180) / Math.PI, delay: d / SPEED };
-        c.anim = el.animate([{ transform: pose(c, 0, 0) }, { transform: pose(c, ...STRETCH) }], {
-          duration: 220,
-          delay: c.delay,
-          easing: "ease-out",
-          fill: "forwards",
-          composite: "add",
-        });
-        lines.push(c);
-      }
-      wave = { start: performance.now(), lines };
+  /* ---------- The name and the headings ----------
+     They run on the console's power: their letters light up one after another as it's switched
+     on or the section comes in (content.css). After that, pressing anywhere sends a charge
+     through them, and a letter the mouse touches lights up and slowly fades. */
+  const titles = [...document.querySelectorAll(".hero-title, .subheading, .message-text")];
+  // Each letter's light is a blurred copy of it. They're in a layer of their own: anything put
+  // inside or between the letters themselves would undo their kerning
+  const halos = new Map();
+  const placeHalos = () => {
+    for (const [letter, halo] of halos) {
+      halo.style.left = `${letter.offsetLeft / parseFloat(getComputedStyle(letter).fontSize)}em`; // still right at any size
     }
-
-    function release() {
-      if (!wave) return;
-      const elapsed = performance.now() - wave.start;
-      for (const c of wave.lines) {
-        // how far into the stretch this line got (0 if the wave hasn't reached it yet)
-        const f = c.anim.effect.getComputedTiming().progress ?? (elapsed >= c.delay ? 1 : 0);
-        c.anim.cancel();
-        const wait = Math.max(0, c.delay - elapsed);
-        // carry on from where it is: finish the stretch if it wasn't full, then wobble
-        const frames = [pose(c, f * STRETCH[0], f * STRETCH[1])];
-        const full = f > 0.95;
-        if (!full) frames.push(pose(c, ...STRETCH));
-        frames.push(pose(c, ...WOBBLE[0]), pose(c, ...WOBBLE[1]), pose(c, 0, 0));
-        c.el.animate(
-          frames.map((transform) => ({ transform })),
-          { duration: full ? 620 : 750, delay: wait, easing: "ease-out", composite: "add" }
-        );
-      }
-      wave = null;
-    }
-
-    const ignore = (t) =>
-      motionReduced() || t.closest(".header");
-
-    // Mouse / pen: hold to keep the stretch, release to wobble
-    document.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "touch" || e.button !== 0 || ignore(e.target)) return;
-      release();
-      press(e.clientX, e.clientY);
-    });
-    addEventListener("pointerup", release);
-    addEventListener("pointercancel", release);
-    addEventListener("blur", release);
-
-    // Touch: a tap plays the whole thing (a held finger is usually a scroll)
-    document.addEventListener("click", (e) => {
-      if (e.pointerType !== "touch" || ignore(e.target)) return;
-      press(e.clientX, e.clientY);
-      release();
-    });
-  }
-
-  /* ---------- Mouse-only touches (desktop) ---------- */
-  const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
-
-  if (finePointer.matches) {
-    // Hero name: letters near the cursor lift in a wave (content.css .hero-char)
-    const title = document.querySelector(".hero-title");
-    if (title) {
-      title.setAttribute("aria-label", title.textContent.replace(/\s+/g, " ").trim());
-      for (const word of title.querySelectorAll(".hero-line > span")) {
-        word.setAttribute("aria-hidden", "true");
-        word.innerHTML = [...word.textContent].map((c) => `<span class="hero-char">${c}</span>`).join("");
-      }
-      const chars = [...title.querySelectorAll(".hero-char")];
-      let px = 0, py = 0, queued = false;
-
-      const lift = () => {
-        queued = false;
-        const still = motionReduced();
-        const reach = parseFloat(getComputedStyle(title).fontSize) * 0.9; // ~one letter either side
-        for (const c of chars) {
-          const b = c.getBoundingClientRect();
-          const d = Math.hypot(px - (b.left + b.width / 2), py - (b.top + b.height / 2));
-          const f = still ? 0 : Math.max(0, 1 - d / reach);
-          c.style.setProperty("--lift", (f * f).toFixed(3));
+  };
+  for (const title of titles) {
+    title.setAttribute("aria-label", title.textContent.replace(/\s+/g, " ").trim());
+    let n = 0;
+    const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (texts.nextNode()) if (texts.currentNode.data.trim()) found.push(texts.currentNode);
+    for (const text of found) {
+      // screen readers get the label instead of single letters
+      const letters = Object.assign(document.createElement("span"), { className: "letters-of" });
+      letters.setAttribute("aria-hidden", "true");
+      const layer = Object.assign(document.createElement("i"), { className: "halos" });
+      for (const c of text.data.trim().replace(/\s+/g, " ")) {
+        if (c === " ") {
+          letters.append(" ");
+          continue;
         }
-      };
-      title.addEventListener("pointermove", (e) => {
-        px = e.clientX;
-        py = e.clientY;
-        if (!queued) (queued = true), requestAnimationFrame(lift);
-      });
-      title.addEventListener("pointerleave", () => {
-        // settle back one after another, left to right
-        chars.forEach((c, i) => setTimeout(() => c.style.setProperty("--lift", 0), i * 25));
-      });
+        const letter = Object.assign(document.createElement("span"), { className: "letter", textContent: c });
+        const halo = document.createElement("i");
+        halo.dataset.letter = c;
+        for (const el of [letter, halo]) el.style.setProperty("--n", n);
+        n++;
+        halos.set(letter, halo);
+        letters.append(letter);
+        layer.append(halo);
+      }
+      letters.append(layer);
+      text.replaceWith(/^\s/.test(text.data) ? " " : "", letters, /\s$/.test(text.data) ? " " : "");
+    }
+  }
+  placeHalos();
+  document.fonts?.ready.then(placeHalos);
+  if (Element.prototype.animate) {
+    const SPEED = 1.5; // px the charge travels per ms
+
+    // carries on from however lit the letter already is, and ends at its own colour
+    function light(letter, delay = 0) {
+      const timing = { duration: 950, delay, easing: "ease-out" };
+      letter.animate([{}, { color: "var(--flash)", offset: 0.1 }, { color: "var(--flash)", offset: 0.25 }, {}], timing);
+      halos.get(letter).animate([{}, { opacity: "var(--glow-peak)", offset: 0.1 }, {}], timing);
+    }
+
+    function charge(x, y) {
+      const reached = [];
+      for (const title of titles) {
+        const { top, bottom } = title.getBoundingClientRect();
+        if (bottom < 0 || top > innerHeight || title.closest(".hidden:not(.show)")) continue;
+        for (const letter of title.querySelectorAll(".letter")) {
+          const b = letter.getBoundingClientRect();
+          reached.push([letter, Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y) / SPEED]);
+        }
+      }
+      for (const [letter, delay] of reached) light(letter, delay);
+    }
+
+    const ignore = (e) => motionReduced() || e.target.closest(".header, dialog");
+    document.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch" && !e.button && !ignore(e)) charge(e.clientX, e.clientY);
+    });
+    // with a finger only a tap counts: holding it down is usually a scroll
+    document.addEventListener("click", (e) => {
+      if (e.pointerType === "touch" && !ignore(e)) charge(e.clientX, e.clientY);
+    });
+    for (const letter of document.querySelectorAll(".letter")) {
+      letter.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && !motionReduced() && light(letter));
     }
   }
 
@@ -352,13 +337,27 @@
 
   /* ---------- Copy email / phone ----------
      Clicking copies the address or number instead of opening whatever mail or
-     phone app happens to be set up: the button squishes, its icon redraws
+     phone app happens to be set up: the button goes down like one of
+     the console's keys, light spreads from where it was pressed, its icon redraws
      into a tick and the label rolls over to "Copied" (footer.css), and
      screen readers hear the new name. If copying isn't allowed, the link opens as before. */
+  function keyLight(btn, e) {
+    if (motionReduced()) return;
+    // stays down for a moment, also when it's the console's A key or a keyboard that presses it
+    btn.classList.add("pressed");
+    setTimeout(() => btn.classList.remove("pressed"), 130);
+    const b = btn.getBoundingClientRect(), byHand = e.detail > 0;
+    const x = byHand ? e.clientX - b.left : b.width / 2, y = byHand ? e.clientY - b.top : b.height / 2;
+    const light = Object.assign(document.createElement("span"), { className: "key-light" });
+    light.setAttribute("aria-hidden", "true");
+    const spot = light.appendChild(document.createElement("i"));
+    const size = 2 * Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y));
+    Object.assign(spot.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px` });
+    btn.append(light);
+    spot.animate({ scale: [0.1, 1.5] }, { duration: 620, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)", fill: "both" });
+    spot.animate({ opacity: [0, 0.95, 0], offset: [0, 0.15, 1] }, { duration: 620, fill: "both" }).onfinish = () => light.remove();
+  }
   if (navigator.clipboard) {
-    const SQUISH = [1, [1.06, 0.88], [0.97, 1.05], [1.01, 0.98], 1].map((s) => ({
-      transform: s === 1 ? "scale(1)" : `scale(${s[0]}, ${s[1]})`,
-    }));
     for (const btn of document.querySelectorAll("[data-copy]")) {
       btn.setAttribute("aria-label", btn.dataset.label);
       let reset = 0;
@@ -378,7 +377,7 @@
           btn.classList.remove("copied");
           btn.setAttribute("aria-label", btn.dataset.label);
         }, 2000);
-        if (!motionReduced()) btn.animate(SQUISH, { duration: 500, easing: "ease-out", composite: "add" });
+        keyLight(btn, e);
       });
     }
   }

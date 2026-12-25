@@ -90,17 +90,14 @@ const copy = (cart) => make("button", { className: cart.el.className.replace(/ (
 let shown = 0; // counts what has been on it
 function show(...content) {
   shown++;
-  handheld.classList.remove("waking");
+  handheld.classList.remove("waking", "asleep");
   screen.replaceChildren(make("div", {}, ...content));
 }
 // where on the page the console is, and what it does there (sections.js)
 let mode = "home", sections = null;
 const section = () => sections?.[mode];
-const idle = () => {
-  if (section()) return section().enter();
-  const light = document.body.classList.contains("light-theme");
-  show(make("img", { className: "mark", src: `/logo/logo-${light ? "black" : "white"}.svg`, alt: "" }));
-};
+const mark = () => make("img", { className: "mark", src: `/logo/logo-${document.body.classList.contains("light-theme") ? "black" : "white"}.svg`, alt: "" });
+const idle = () => (section() ? section().enter() : show(mark()));
 const art = (cart) => (cart.art ? make("img", { src: cart.art, alt: "" }) : plugArt());
 // the cartridge that's still lifted off its shelf, or the logo
 const rest = () => {
@@ -866,6 +863,64 @@ if (!reduced() && !location.hash && !recall(sessionStorage, "woke")) {
   setTimeout(() => handheld.classList.remove("waking"), 1600);
 }
 keep(sessionStorage, "woke", 1);
+/* ---------- Asleep, and switched off ----------
+   Left alone for a while, the console dims its screen and dreams of its cartridges: their
+   logos circle the site's own. Anything the visitor does wakes it up. While the page is in
+   a tab nobody is looking at it's switched off, and comes back on when they return. */
+const SLEEPY = 30000; // ms without anything happening
+let stirred = performance.now();
+const asleep = () => handheld.classList.contains("asleep");
+const free = () => !busy && !current && !handheld.matches(".turning, .held") && !document.querySelector("dialog[open]");
+function dream() {
+  const planets = carts.map((cart, i) => {
+    const el = make("i", { className: "planet" }, art(cart));
+    el.style.setProperty("--i", i);
+    if (reduced()) return el; // not shown (cartridges.css)
+    // once round a tilted circle: small and faint at the back, larger as it comes past the front
+    const steps = Array.from({ length: 41 }, (_, k) => {
+      const a = (k / 40 + i / carts.length) * Math.PI * 2, tilt = -0.2;
+      const x = Math.cos(a) * 35, y = Math.sin(a) * 19, near = (Math.sin(a) + 1) / 2;
+      return {
+        transform: `translate(${(x * Math.cos(tilt) - y * Math.sin(tilt)).toFixed(2)}cqw, ${(x * Math.sin(tilt) + y * Math.cos(tilt)).toFixed(2)}cqw) scale(${(0.5 + near * 0.5).toFixed(3)})`,
+        opacity: (0.3 + near * 0.7).toFixed(3),
+      };
+    });
+    el.animate(steps, { duration: 24000, iterations: Infinity });
+    return el;
+  });
+  show(make("i", { className: "orbit" }), mark(), ...planets);
+  handheld.classList.add("asleep");
+}
+function stir(e) {
+  // the browser reports the mouse again when something moves under it
+  if (e.type === "pointermove" && !e.movementX && !e.movementY) return;
+  stirred = performance.now();
+  if (asleep()) rest();
+}
+for (const type of ["pointermove", "pointerdown", "keydown", "scroll", "wheel", "focusin"]) addEventListener(type, stir, { passive: true, capture: true });
+(function doze() {
+  const left = SLEEPY - (performance.now() - stirred);
+  if (left <= 0 && !asleep() && !document.hidden && free()) dream();
+  setTimeout(doze, left > 0 ? left : 5000);
+})();
+
+let power = 0; // the timer that ends switching on
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(power);
+  if (document.hidden) {
+    if (free()) handheld.classList.add("off");
+    return;
+  }
+  stirred = performance.now();
+  if (!handheld.classList.contains("off")) return;
+  handheld.classList.remove("off");
+  if (!free()) return;
+  if (asleep()) rest();
+  if (reduced()) return;
+  handheld.classList.add("waking");
+  power = setTimeout(() => handheld.classList.remove("waking"), 1600);
+});
+
 // a change of theme shows on the console as well
 const isLight = () => document.body.classList.contains("light-theme");
 let wasLight = isLight();

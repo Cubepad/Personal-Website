@@ -88,35 +88,91 @@
   margin-left: -0.045em;
   text-align: left;
   text-transform: uppercase;
+  isolation: isolate; /* the letters' light stays behind all of them */
 }
 
-/* each line is a mask; the word rises up into it on load */
 .hero-line {
   display: block;
-  overflow: hidden;
   padding-top: 0.08em;
 }
 
 .hero-line > span {
   display: block;
-  animation: hero-line-rise 1s var(--ease-spring) 0.15s backwards;
 }
 
-.hero-line + .hero-line > span {
-  animation-delay: 0.27s;
+/* The letters get their power from the console: they start out unlit and come on one after
+   another. app.js splits it up, and lights them again when they're touched. */
+:is(.hero-title, .show) .letter {
+  animation: letter-on 0.9s var(--ease-out) calc(var(--power, 0.2s) + var(--n) * 48ms) backwards;
 }
 
-/* letters near the cursor lift in a wave (app.js sets --lift 0..1).
-   `top` instead of transform keeps the inline letters kerned as one word. */
-.hero-char {
+:is(.hero-title, .show) .halos i {
+  animation: letter-glow 1.1s var(--ease-out) calc(var(--power, 0.2s) + var(--n) * 48ms) backwards;
+}
+
+/* the light around the letters: a blurred copy of each, behind the whole name */
+.letters-of {
   position: relative;
-  top: calc(var(--lift, 0) * -0.07em);
-  transition: top 0.45s var(--ease-spring);
+  white-space: nowrap;
 }
 
-@keyframes hero-line-rise {
+.halos,
+.halos i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: -1;
+  font-style: normal;
+  pointer-events: none;
+}
+
+.halos i {
+  z-index: auto;
+  color: var(--flash);
+  filter: blur(0.13em);
+  opacity: 0;
+}
+
+.halos i::before {
+  content: attr(data-letter);
+}
+
+/* The section headings work the same way, as their section comes in */
+:is(.subheading, .message-text) {
+  --power: 0.12s;
+  isolation: isolate;
+}
+
+/* (whatever the headings say about the spans in them) */
+:is(.hero-title, .subheading, footer .message-text) .letters-of {
+  display: inline-block;
+  margin: 0;
+}
+
+:is(.hero-title, .subheading, footer .message-text) .letter {
+  display: inline;
+}
+
+/* on the first visit it waits for the power to run down the traces (cartridges.css) */
+.woke {
+  --power: 0.75s;
+}
+
+@keyframes letter-on {
   from {
-    transform: translateY(105%);
+    opacity: 0.13;
+  }
+
+  18%,
+  35% {
+    opacity: 1;
+    color: var(--flash);
+  }
+}
+
+@keyframes letter-glow {
+  18% {
+    opacity: var(--glow-peak);
   }
 }
 
@@ -173,8 +229,6 @@
   letter-spacing: -0.03em;
   color: var(--title-color);
   margin-bottom: var(--space-xl);
-  /* mask for the rise-in (main.css); padding keeps descenders inside it */
-  overflow: hidden;
   padding-block: 0.08em;
   margin-top: -0.08em;
 }

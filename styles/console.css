@@ -1,0 +1,157 @@
+/* Console test page (console.html). Builds on the home page hero (content.css). */
+
+.console-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.console-hint {
+  max-width: none;
+  color: var(--text-color);
+  text-align: right;
+  text-wrap: balance;
+  animation: hero-fade 0.8s var(--ease-out) 0.5s backwards;
+}
+
+.for-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .for-mouse {
+    display: none;
+  }
+
+  .for-touch {
+    display: inline;
+  }
+}
+
+/* the console is fitted to this box; the canvas spills past it so turning,
+   zooming and bouncing never get cut off */
+.console-stage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 20rem;
+  margin: var(--space-sm) 0;
+}
+
+#console-canvas {
+  --spill: 5.5rem;
+  position: absolute;
+  top: calc(var(--spill) * -1);
+  left: 50%;
+  width: 100vw;
+  height: calc(100% + var(--spill) * 2);
+  translate: -50% 0;
+  outline: none;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+  /* sideways swipes turn the console, up and down still scrolls the page */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#console-canvas.ready {
+  opacity: 1;
+}
+
+.console-stage:has(#console-canvas:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 6px;
+  border-radius: 1.5rem;
+}
+
+.console-fallback {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  text-align: center;
+  color: var(--text-color);
+}
+
+/* the name shares the screen with the console, so it sits on one line */
+.console-hero .hero-title {
+  display: flex;
+  gap: 0.2em;
+  margin-top: 0;
+  font-size: clamp(3.5rem, 9.3vw, 11.5rem);
+}
+
+.console-hero .hero-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.console-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.console-plain-link {
+  color: var(--text-color);
+  text-decoration: underline;
+  text-decoration-color: var(--border-color);
+  text-underline-offset: 0.3em;
+  transition: color var(--dur) var(--ease-out), text-decoration-color var(--dur) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .console-plain-link:hover {
+    color: var(--title-color);
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (max-width: 768px) {
+  /* name first, then the console with the rest of the screen to itself */
+  .console-hero {
+    padding-top: var(--space-xs);
+  }
+
+  .console-top {
+    display: contents;
+  }
+
+  .console-hero .hero-title {
+    order: 1;
+    flex-direction: column;
+    gap: 0;
+    margin-top: var(--space-sm);
+    font-size: clamp(3rem, 16.5vw, 8rem);
+  }
+
+  .console-stage {
+    order: 2;
+    flex: none;
+    height: clamp(26rem, 62svh, 38rem);
+    margin: var(--space-md) 0 var(--space-sm);
+  }
+
+  #console-canvas {
+    --spill: 3rem;
+  }
+
+  .console-hint {
+    order: 3;
+    text-align: center;
+  }
+
+  .console-hero .hero-footer {
+    order: 4;
+  }
+
+  .console-links {
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

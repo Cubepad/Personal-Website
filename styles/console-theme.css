@@ -1,0 +1,533 @@
+/* The console's materials for the rest of the page (test: console.html).
+   Loaded last, and only applies under <body class="electronics">.
+
+   panel    a slab of the shell: cards
+   bezel    the console's screen frame: screenshots
+   (3D renders in /images/parts, stretched over each element as a border-image)
+
+   glass    a flat sheet of clear plastic with a fine double rim: header, footer
+   key      buttons: the same sheet, solid. blue, and a quieter one (key2) */
+
+body.electronics {
+  --page-bg: rgb(4, 8, 32);
+  --title-color: rgb(238, 242, 255);
+  --text-color: rgba(214, 224, 255, 0.8);
+  --border-color: rgba(160, 178, 230, 0.2);
+  --accent: rgb(91, 140, 255);
+  --selection: rgba(77, 136, 255, 0.45);
+  --social-icon-color: rgb(150, 178, 255);
+  --grain-opacity: 0.03;
+
+  --img-panel: url("/images/parts/panel-dark.webp");
+  --img-bezel: url("/images/parts/bezel-dark.webp");
+  --img-key: url("/images/parts/gkey-blue.webp");
+  --img-key2: url("/images/parts/gkey-navy.webp");
+  --img-glass: url("/images/parts/glass-dark.webp");
+  --img-cradle: url("/images/parts/cradle-dark.webp");
+  --dim: rgb(118, 129, 189);
+
+  /* the renders' own colours, laid behind them so the joins of a stretched image never show */
+  --panel: rgb(21, 31, 65);
+
+  /* the writing on the quieter keys */
+  --key2-ink: rgb(230, 236, 255);
+
+  /* header, and what's lit or hovered in it */
+  --menu: rgba(12, 17, 42, 0.7);
+  --key-shadow: 0 2px 3px rgba(0, 1, 12, 0.35), 0 8px 16px -4px rgba(0, 1, 12, 0.5);
+  --key-shadow-small: 0 1px 2px rgba(0, 1, 12, 0.35), 0 4px 8px -2px rgba(0, 1, 12, 0.4);
+  --bar-shadow: 0 2px 3px rgba(0, 1, 12, 0.5), 0 14px 28px -8px rgba(0, 1, 12, 0.75);
+  --wash: rgba(160, 180, 255, 0.07);
+  --wash-on: rgba(160, 180, 255, 0.16);
+
+  --well: rgb(5, 8, 26);
+  --tag: rgba(6, 9, 26, 0.45);
+  --knob: rgb(214, 222, 255);
+  --glass: linear-gradient(150deg, rgb(20, 28, 60), rgb(8, 11, 30) 70%);
+  --tint: rgb(98, 116, 168);
+  --glare: 214, 226, 255;
+  --glare-strength: 1;
+  /* a tight shadow where it touches the page, and a wide soft one */
+  --shadow: 0 2px 3px rgba(0, 1, 12, 0.6), 0 10px 18px -4px rgba(0, 1, 12, 0.55), 0 34px 60px -12px rgba(0, 1, 12, 0.7);
+  --shadow-small: 0 2px 3px rgba(0, 1, 12, 0.6), 0 8px 14px -3px rgba(0, 1, 12, 0.6);
+
+  --trace: rgb(20, 28, 68);
+  --trace-lit: rgb(74, 116, 220);
+}
+
+body.electronics.light-theme {
+  --page-bg: rgb(221, 228, 252);
+  --title-color: rgb(11, 24, 84);
+  --text-color: rgba(11, 24, 84, 0.8);
+  --border-color: rgba(60, 96, 220, 0.28);
+  --accent: rgb(23, 70, 230);
+  --selection: rgba(23, 70, 230, 0.24);
+  --social-icon-color: rgb(36, 89, 245);
+
+  --img-panel: url("/images/parts/panel-light.webp");
+  --img-bezel: url("/images/parts/bezel-light.webp");
+  --img-key2: url("/images/parts/gkey-white.webp");
+  --img-glass: url("/images/parts/glass-light.webp");
+  --img-cradle: url("/images/parts/cradle-light.webp");
+  --dim: rgb(92, 104, 168);
+
+  --panel: rgb(233, 243, 254);
+
+  --key2-ink: rgb(16, 36, 128);
+
+  --menu: rgba(216, 225, 252, 0.7);
+  --key-shadow: 0 1px 2px rgba(30, 50, 140, 0.24), 0 8px 16px -4px rgba(30, 50, 140, 0.26);
+  --key-shadow-small: 0 1px 2px rgba(30, 50, 140, 0.26), 0 4px 8px -2px rgba(30, 50, 140, 0.2);
+  --bar-shadow: 0 1px 2px rgba(30, 50, 140, 0.22), 0 14px 28px -8px rgba(30, 50, 140, 0.34);
+  --wash: rgba(36, 72, 210, 0.06);
+  --wash-on: rgba(36, 72, 210, 0.12);
+
+  --well: rgb(180, 194, 236);
+  --tag: rgba(255, 255, 255, 0.6);
+  --knob: rgb(36, 89, 245);
+  --glass: linear-gradient(150deg, rgb(250, 251, 255), rgb(228, 233, 248));
+  --tint: rgb(98, 124, 196);
+  --glare: 255, 255, 255;
+  --glare-strength: 2.6;
+  --shadow: 0 1px 2px rgba(30, 50, 140, 0.22), 0 9px 16px -4px rgba(30, 50, 140, 0.2), 0 32px 54px -14px rgba(30, 50, 140, 0.32);
+  --shadow-small: 0 1px 2px rgba(30, 50, 140, 0.3), 0 7px 12px -3px rgba(30, 50, 140, 0.32);
+
+  --trace: rgb(194, 206, 248);
+  --trace-lit: rgb(62, 116, 255);
+}
+
+/* the page is the circuit board: one flat colour, no glows */
+.electronics::before {
+  background: var(--page-bg);
+}
+
+.electronics :is(.hero-glow, .footer-glow) {
+  display: none;
+}
+
+/* ---------- Traces (traces.js) ---------- */
+.electronics .content {
+  position: relative;
+  isolation: isolate;
+}
+
+.traces {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  pointer-events: none;
+  /* they arrive once the console they come out of has landed */
+  animation: traces-in 0.8s var(--ease-out) 1s backwards;
+}
+
+@keyframes traces-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.traces path {
+  fill: none;
+  stroke: url("#power");
+}
+
+.traces .gap {
+  stroke: var(--page-bg);
+}
+
+.traces .on {
+  stop-color: var(--trace-lit);
+}
+
+.traces .off {
+  stop-color: var(--trace);
+}
+
+/* ---------- Reflections ----------
+   A window reflected in the plastic. It slides across as the page scrolls, the way
+   a reflection moves over the console when it turns; hovering tips it further.
+   Only its transform moves, so scrolling never repaints a card. */
+.electronics :is(.project-card, .service-card) {
+  view-timeline: --panel;
+  overflow: hidden;
+}
+
+.electronics :is(.project-card, .service-card)::before {
+  inset: 0 -60%;
+  border-radius: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 40%,
+    rgba(var(--glare), calc(0.13 * var(--glare-strength))) 40.6%,
+    rgba(var(--glare), calc(0.04 * var(--glare-strength))) 50%,
+    transparent 50.4%,
+    transparent 52%,
+    rgba(var(--glare), calc(0.08 * var(--glare-strength))) 52.5%,
+    rgba(var(--glare), calc(0.02 * var(--glare-strength))) 57%,
+    transparent 57.4%
+  );
+  opacity: 1;
+  transition: translate 0.9s var(--ease-out);
+}
+
+@keyframes glide {
+  from {
+    transform: translateX(-24%);
+  }
+
+  to {
+    transform: translateX(24%);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  html:not(.reduce-motion) .electronics :is(.project-card, .service-card)::before {
+    animation: glide linear both;
+    animation-timeline: --panel;
+  }
+}
+
+@media (hover: hover) {
+  .electronics :is(.project-card, .service-card):hover::before {
+    translate: 9% 0;
+  }
+}
+
+/* ---------- Shell ---------- */
+.electronics :is(.service-card, .project-card, .skill-card) {
+  --radius: 1.75rem;
+  --text-color: rgba(222, 230, 255, 0.88);
+  border: 1px solid transparent;
+  /* the render's corners are 28px round in a 44px slice */
+  border-image: var(--img-panel) 132 fill / calc(var(--radius) * 1.571);
+  border-radius: var(--radius);
+  background: var(--panel) padding-box;
+  box-shadow: var(--shadow);
+}
+
+.electronics.light-theme :is(.service-card, .project-card, .skill-card) {
+  --text-color: rgba(11, 24, 84, 0.82);
+}
+
+.electronics .projects-grid > .project-card {
+  background: var(--panel) padding-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.electronics .projects-grid > .project-card::after {
+  inset: -1px;
+}
+
+.electronics .project-card {
+  padding: 1rem;
+}
+
+.electronics .skill-card {
+  --radius: 1.5rem;
+  box-shadow: var(--shadow-small);
+}
+
+.electronics .skill-card::before {
+  display: none;
+}
+
+.electronics .skill-card p {
+  color: var(--title-color);
+}
+
+/* no panel: the page simply ends in it */
+.electronics footer {
+  overflow: visible;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.electronics footer::before {
+  display: none;
+}
+
+@media (hover: hover) {
+  .electronics :is(.service-card, .skill-card):hover {
+    box-shadow: var(--shadow);
+  }
+}
+
+/* ---------- Clear plastic ----------
+   Stretched over the element from its corners, whose size is --rim (the picture's are
+   84px of its 3x size). It is there twice, cut in different places: otherwise the joins
+   of its parts show as hairlines on some screens. */
+:where(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .nav-indicator, .hero-button, .cta-button, .message-button, .email, .visit-button, .world-key) {
+  --face: var(--img-key);
+  --rim: 24px;
+}
+
+.electronics :is(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .nav-indicator, .hero-button, .cta-button, .message-button, .email, .visit-button, .world-key) {
+  border-radius: calc(var(--rim) * 0.79);
+}
+
+.electronics :is(.footer-sheet, .theme-button, .nav-indicator, .hero-button, .cta-button, .message-button, .email, .visit-button, .world-key, .skill-key, .top-key) {
+  border: 1px solid transparent;
+  border-image: var(--face) 84 fill / var(--rim);
+  background: none;
+}
+
+.electronics :is(.header, .footer-sheet, .theme-button, .nav-indicator, .hero-button, .cta-button, .message-button, .email, .visit-button, .world-key, .skill-key, .top-key)::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-image: var(--face) 90 fill / calc(var(--rim) * 1.0714);
+  border-radius: inherit;
+  background: none;
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* ---------- Header ---------- */
+.electronics .header {
+  --face: var(--img-glass);
+  --rim: 26px;
+  border-color: transparent;
+  background: none;
+  box-shadow: var(--bar-shadow);
+}
+
+/* both layers apart from the header itself, so that the phone menu can blur the page as well */
+.electronics .header::before {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.electronics .header::after {
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-image: var(--face) 84 fill / var(--rim);
+  background: none;
+  opacity: 1;
+}
+
+.electronics .dropdown-content a {
+  color: var(--title-color);
+  font-weight: 500;
+}
+
+.electronics .dropdown-content a::before {
+  background: var(--wash);
+}
+
+.electronics .dropdown-content a:not(.active):hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* as wide as it is tall */
+.electronics .theme-button {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
+.electronics .theme-icon {
+  color: var(--title-color);
+}
+
+@media (min-width: 769px) {
+  .electronics .dropdown-content a {
+    padding: 0.5rem 1rem;
+  }
+
+  /* the words say enough */
+  .electronics .dropdown-content a svg {
+    display: none;
+  }
+}
+
+/* ---------- Keys ---------- */
+.electronics :is(.hero-button, .cta-button, .message-button, .email, .visit-button, .world-key) {
+  --ink-key: rgb(255, 255, 255);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.5rem;
+  box-shadow: var(--key-shadow);
+  color: var(--ink-key);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  transition: translate 0.15s var(--ease-out), filter 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+
+:where(.electronics) :is(.email, .visit-button, .theme-button, .nav-indicator, .skill-key, .top-key) {
+  --face: var(--img-key2);
+  --ink-key: var(--key2-ink);
+}
+
+.electronics :is(.theme-button, .nav-indicator) {
+  --rim: 18px;
+  box-shadow: var(--key-shadow-small);
+}
+
+@media (hover: hover) {
+  .electronics :is(.hero-button, .cta-button, .message-button, .email, .visit-button, .world-key):hover {
+    transform: none;
+    box-shadow: var(--key-shadow);
+    color: var(--ink-key);
+    filter: brightness(var(--lit, 1.12));
+    translate: 0 -1px;
+  }
+
+  /* pale glass would only turn white: these get blue words, the theme button a shade darker */
+  .electronics.light-theme :is(.email, .visit-button):hover {
+    --lit: 1;
+    color: var(--accent);
+  }
+
+  .electronics.light-theme .theme-button {
+    --lit: 0.95;
+  }
+
+  .electronics .theme-button:hover {
+    box-shadow: var(--key-shadow-small);
+    filter: brightness(var(--lit, 1.12));
+    transform: none;
+  }
+}
+
+/* pushed in: its shadow shrinks to nothing and it gets a shade darker */
+.electronics :is(.hero-button, .cta-button, .message-button, .email, .visit-button, .world-key, .theme-button):active {
+  box-shadow: none;
+  filter: brightness(0.9);
+  transform: none;
+  translate: 0 1px;
+}
+
+.electronics .visit-button {
+  width: calc(100% - 1.5rem);
+  margin: 0 0.75rem 1.25rem;
+}
+
+/* ---------- Glass ---------- */
+.electronics :is(.project-image-container, .footer-link) {
+  border: 10px solid transparent;
+  border-image: var(--img-bezel) 90 / 30px;
+  border-radius: 1.5rem;
+  background: var(--glass) padding-box;
+}
+
+/* the glass sits below its frame, which shades the top of it */
+.electronics .footer-link {
+  background: linear-gradient(rgba(1, 3, 24, 0.35), transparent 0.75rem) padding-box, var(--glass) padding-box;
+}
+
+.electronics.light-theme .footer-link {
+  background: linear-gradient(rgba(60, 90, 200, 0.22), transparent 0.75rem) padding-box, var(--glass) padding-box;
+}
+
+.electronics .project-image-container {
+  isolation: isolate;
+}
+
+.electronics .project-image {
+  border-radius: 0.875rem;
+  filter: none;
+}
+
+.electronics .project-image-container a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 0.875rem;
+  box-shadow: inset 0 5px 9px -3px rgba(1, 3, 24, 0.6), inset 0 0 4px rgba(1, 3, 24, 0.35);
+  pointer-events: none;
+}
+
+/* screenshots are a quiet blue-grey until hovered, then gain their colour */
+.electronics .project-image-container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--tint);
+  mix-blend-mode: color;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .electronics .project-card:hover .project-image-container::before {
+    opacity: 0;
+  }
+}
+
+@media (hover: none), (max-width: 768px) {
+  .electronics .project-image-container::before {
+    display: none;
+  }
+}
+
+.electronics .footer-link {
+  padding: 0.875rem 1.25rem;
+}
+
+.electronics .footer-link::before {
+  border-radius: 0.875rem;
+}
+
+.electronics .switch {
+  border-color: transparent;
+  background-color: var(--wash-on);
+  box-shadow: none;
+}
+
+.electronics .switch::after,
+.electronics .motion-toggle[aria-checked="true"] .switch::after {
+  background: var(--knob);
+  box-shadow: 0 1px 2px rgba(1, 3, 24, 0.6);
+}
+
+/* ---------- Tags ---------- */
+.electronics .tech-stack span {
+  padding: 0.25rem 0.625rem;
+  border-color: var(--border-color);
+  border-radius: 999px;
+  background: var(--tag);
+  color: var(--title-color);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 768px) {
+  .electronics .header .right-section {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    gap: 0.375rem;
+  }
+
+  .electronics .dropdown-content {
+    border-color: transparent;
+    background: none;
+    box-shadow: var(--bar-shadow);
+  }
+
+  .electronics .dropdown-content::before {
+    inset: -1px;
+    border: 1px solid transparent;
+    border-image: var(--img-glass) 84 fill / 24px;
+    border-radius: 1.1875rem;
+    background: var(--menu);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+}

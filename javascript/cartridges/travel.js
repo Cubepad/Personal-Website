@@ -1,0 +1,144 @@
+// Takes the console down the page. It is one element that lives in the hero; each
+// section leaves room for it (a .rail) and it moves from one to the next as the page
+// scrolls. The page itself scrolls normally: only the console's position follows it.
+//
+// Wide windows: it floats across, and stays beside a section that is taller than it.
+// Narrow ones: it would cover the text on the way, so it leaves with the section it
+// was in and slides in from the side at the next one.
+const SHAPE = 734 / 1305; // height / width of the console
+const HEADER = 90;
+const mix = (a, b, t) => a + (b - a) * t;
+const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi);
+const ease = (t) => t * t * (3 - 2 * t);
+
+/** mover: the element that moves. home: its own place in the hero. rails: the places
+    after it, in order, as { name, el }. inner: sections that share the rail before them.
+    onArrive(name) is told which section the console is in, onDock(true or false) when it
+    has come to rest in the last one, and when it lifts out again. */
+export function travel({ mover, home, rails, inner, reduced, onArrive, onDock }) {
+  const wide = matchMedia("(min-width: 1025px)");
+  let stops = [], legs = [], names = [], base = null, end = 0, now = null, docked = false, animation = null;
+
+  // position on the page, without the scroll-in scaling of the sections
+  const place = (el) => {
+    let x = 0, y = 0;
+    for (let e = el; e; e = e.offsetParent) (x += e.offsetLeft), (y += e.offsetTop);
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+  };
+
+  function measure() {
+    const vh = innerHeight;
+    end = Math.max(1, document.documentElement.scrollHeight - vh);
+    const at = place(home);
+    base = { x: at.x + (at.w - mover.offsetWidth) / 2, y: at.y, w: mover.offsetWidth };
+    stops = [{ name: "home", ...base, h: base.w * SHAPE, room: 0 }];
+    for (const { name, el } of rails) {
+      if (!el.offsetWidth) continue; // not used at this window size
+      const r = place(el), h = r.w * SHAPE;
+      stops.push({ name, x: r.x, y: r.y, w: r.w, h, room: Math.max(0, r.h - h) });
+    }
+    legs = [];
+    names = [[-1, "home"]];
+    for (let i = 1; i < stops.length; i++) {
+      const from = stops[i - 1], to = stops[i];
+      let a, b;
+      if (wide.matches) {
+        a = i === 1 ? Math.max(0, from.y - HEADER - 60) : from.y + from.room - level(from, vh);
+        b = Math.min(end, to.y - level(to, vh));
+        a = Math.max(0, Math.min(a, b - 260));
+        names.push([(a + b) / 2, to.name]);
+      } else {
+        a = Math.min(Math.max(from.y + from.h, to.y - vh), end - 1);
+        b = Math.min(a + vh * 0.5, end);
+        names.push([a, to.name]);
+      }
+      legs.push({ from, to, a, b });
+    }
+    for (const { name, el, after } of inner) {
+      const i = names.findIndex((n) => n[1] === after);
+      if (i > 0 && !names.some((n) => n[1] === name)) names.splice(i + 1, 0, [place(el).y - vh * 0.6, name]);
+    }
+  }
+  // how far down the window it floats while beside a section
+  const level = (stop, vh) => Math.max(HEADER, (vh - stop.h) / 2);
+
+  const rest = (stop, s) => ({ x: stop.x, y: stop.room ? clamp(s + level(stop, innerHeight), stop.y, stop.y + stop.room) : stop.y, w: stop.w, r: 0 });
+  function where(s) {
+    let at = stops[0];
+    for (const { from, to, a, b } of legs) {
+      if (s <= a) return rest(from, s);
+      if (s < b) {
+        const p = rest(from, s), q = rest(to, s), t = (s - a) / (b - a);
+        if (reduced()) return wide.matches && t < 0.5 ? p : q;
+        if (!wide.matches) return { ...q, x: q.x + (1 - t) ** 2 * q.w * 0.75, r: (1 - t) ** 2 * 9 };
+        // sideways first, so it's out of the way of what's in the middle of the page
+        const e = ease(t), side = ease(Math.min(1, t * 1.7));
+        return { x: mix(p.x, q.x, side), y: mix(p.y, q.y, e), w: mix(p.w, q.w, side), r: Math.sin(Math.PI * t) * (q.x + q.w / 2 > p.x + p.w / 2 ? 5 : -5) };
+      }
+      at = to;
+    }
+    return rest(at, s);
+  }
+  // from its middle, so that leaning and shrinking don't shift it
+  const css = ({ x, y, w, r }) => `translate(${(x + w / 2 - base.x - base.w / 2).toFixed(1)}px, ${(y - base.y + ((w - base.w) * SHAPE) / 2).toFixed(1)}px) scale(${(w / base.w).toFixed(4)}) rotate(${r.toFixed(2)}deg)`;
+
+  /* The whole route is worked out once and handed to the browser as an animation driven
+     by scrolling, so it keeps up even while the page is busy. Browsers without those
+     get the same route, moved by hand. */
+  function lay() {
+    measure();
+    animation?.cancel();
+    animation = null;
+    if (typeof ScrollTimeline === "undefined") return follow();
+    const at = new Set([0, end]);
+    for (const { from, to, a, b } of legs) {
+      for (let i = 0; i <= 24; i++) at.add(mix(a, b, i / 24));
+      at.add(a + 0.01);
+      for (const s of [from, to]) if (s.room) for (const y of [s.y, s.y + s.room]) at.add(y - level(s, innerHeight));
+    }
+    const points = [...at].filter((s) => s >= 0 && s <= end).sort((a, b) => a - b);
+    animation = mover.animate(points.map((s) => ({ offset: s / end, transform: css(where(s)) })), {
+      timeline: new ScrollTimeline({ source: document.documentElement }), rangeStart: "0px", rangeEnd: `${end}px`, fill: "both",
+    });
+  }
+
+  function follow() {
+    if (!animation && base) mover.style.transform = css(where(scrollY));
+    let name = "home";
+    for (const [s, n] of names) if (scrollY > s) name = n;
+    if (name !== now) onArrive((now = name));
+    // it has to leave by a little more than it takes to arrive, so it can't flicker
+    const last = legs.at(-1), down = !!last && scrollY > last.b - (docked ? 60 : 3);
+    if (down !== docked) onDock((docked = down));
+  }
+
+  let queued = 0;
+  const queue = () => (queued ||= requestAnimationFrame(() => ((queued = 0), follow())));
+  addEventListener("scroll", queue, { passive: true });
+  let relay = 0;
+  const again = () => {
+    cancelAnimationFrame(relay);
+    relay = requestAnimationFrame(() => {
+      // the page is only pretending to be a different size while a project is open
+      if (document.documentElement.style.overflow === "hidden") return void (stale = true);
+      lay();
+      follow();
+    });
+  };
+  let stale = false;
+  const sizes = new ResizeObserver(again);
+  for (const el of [document.body, home, ...rails.map((r) => r.el)]) sizes.observe(el);
+  document.addEventListener("motionchange", again);
+  lay();
+  follow();
+
+  return {
+    // the furthest the page can be scrolled with the console still in the hero
+    get homeUntil() {
+      return legs.length ? legs[0].a : Infinity;
+    },
+    refresh() {
+      if (stale) (stale = false), again();
+    },
+  };
+}

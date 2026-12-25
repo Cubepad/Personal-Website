@@ -1,0 +1,1887 @@
+/* Cartridge test (cartridges.html): project cartridges that plug into the console.
+   The console, its keys and the cartridge are pictures of 3D renders
+   (/images/cartridges), so nothing here needs a graphics card. */
+
+body {
+  --img-console: url("/images/cartridges/console-dark.webp");
+  --img-pad: url("/images/cartridges/console-pad-dark.webp");
+  --img-a: url("/images/cartridges/console-a-dark.webp");
+  --img-b: url("/images/cartridges/console-b-dark.webp");
+  --img-cart: url("/images/cartridges/cart-dark.webp");
+  --img-cart2: url("/images/cartridges/cart2-dark.webp");
+  --img-dock: url("/images/cartridges/dock-dark.webp");
+  --screen: linear-gradient(130deg, rgb(20, 32, 88), rgb(8, 12, 40) 70%);
+  --screen-ink: rgb(238, 242, 255);
+  --sticker: rgb(12, 26, 92);
+  --sticker2: rgb(222, 229, 255);
+  --sticker2-ink: rgb(14, 36, 140);
+  --slot-glow: rgba(120, 160, 255, 0.9);
+  --glow: 0.5;
+  --screen-off: rgb(2, 4, 14);
+  --screen-flash: rgb(206, 220, 255);
+  --seen: rgb(38, 92, 255);
+  --seen2: rgb(150, 184, 255);
+  --glow-peak: 1;
+  --dock-line: rgb(150, 182, 255);
+  --dock-haze: rgba(70, 120, 255, 0.28);
+  --dock-stay: 0.4;
+}
+
+body.light-theme {
+  --img-console: url("/images/cartridges/console-light.webp");
+  --img-pad: url("/images/cartridges/console-pad-light.webp");
+  --img-a: url("/images/cartridges/console-a-light.webp");
+  --img-b: url("/images/cartridges/console-b-light.webp");
+  --img-cart: url("/images/cartridges/cart-light.webp");
+  --img-cart2: url("/images/cartridges/cart2-light.webp");
+  --img-dock: url("/images/cartridges/dock-light.webp");
+  --screen: linear-gradient(130deg, rgb(248, 250, 255), rgb(219, 227, 251));
+  --screen-ink: rgb(11, 26, 92);
+  --sticker: rgb(240, 244, 255);
+  --sticker2: rgb(18, 58, 196);
+  --sticker2-ink: rgb(255, 255, 255);
+  --slot-glow: rgba(23, 70, 230, 0.75);
+  --glow: 0.28;
+  --screen-off: rgb(148, 164, 218);
+  --screen-flash: rgb(255, 255, 255);
+  --seen: rgb(255, 255, 255);
+  --seen2: rgb(38, 92, 255);
+  --glow-peak: 0.62;
+  --dock-line: rgb(32, 84, 240);
+  --dock-haze: rgba(50, 105, 255, 0.22);
+  --dock-stay: 0.35;
+}
+
+/* Flying into the screen pushes the hero past the edges of the window. Cut off here,
+   inside the page: phones widen the whole layout to fit anything that sticks out. */
+html,
+.content {
+  overflow-x: clip;
+}
+
+.header {
+  transition: opacity 0.25s var(--ease-out), max-width 0.5s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.diving .header {
+  opacity: 0;
+}
+
+/* flying in: the hero is scaled as one ready-made picture, not redrawn every frame */
+.hero-section.still {
+  will-change: transform;
+}
+
+/* ---------- Layout ----------
+   The console in the middle with half of the cartridges on each side, sized so that
+   the name underneath always fits in the window (tablets and phones: further down). */
+.cartridge-hero {
+  --name: min(9.3vw, 18svh);
+  /* what's left for the console once the text around it has its place */
+  --rest: 15.25rem;
+  --deck: clamp(17rem, calc(100svh - 90px - var(--rest) - var(--name) * 0.9), 40rem);
+  --console: min(var(--wide, 52vw), calc(var(--deck) / 0.64), 58rem);
+  --gap: 1.125rem;
+  --cols: 1;
+  padding-block: var(--space-md);
+}
+
+/* short windows: the name stays in view, the line under it can wait */
+@media (max-height: 800px) {
+  .cartridge-hero {
+    --rest: 7.75rem;
+    --name: min(9.3vw, 16svh);
+  }
+}
+
+.console-hero.cartridge-hero .hero-title {
+  font-size: var(--name);
+}
+
+.cartridge-hero .hero-footer {
+  align-items: center;
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+}
+
+.cartridge-hero .hero-intro {
+  max-width: 44ch;
+}
+
+.deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--console) minmax(0, 1fr);
+  align-items: center;
+  flex: 1;
+  min-height: var(--deck);
+  /* wider than the text, so the sides of the window are used */
+  margin: 0.75rem -6vw var(--space-sm);
+}
+
+/* ---------- Console ---------- */
+.cartridge-hero .console-stage {
+  /* no stacking context here: a cartridge has to fit between the page and the console */
+  z-index: auto;
+  min-height: 0;
+  /* a cartridge standing in the slot sticks out this far */
+  margin: calc(var(--console) * 0.075) 0 0;
+}
+
+/* the console leaves the hero as the page scrolls (travel.js), over the sections below
+   and the footer */
+.electronics .content {
+  z-index: 1;
+}
+
+.cartridge-hero {
+  z-index: 2;
+}
+
+.mover {
+  position: relative;
+  z-index: 2;
+  width: var(--console);
+  margin-inline: auto;
+}
+
+.handheld {
+  position: relative;
+  aspect-ratio: 1305 / 734;
+  background: var(--img-console) center / 100% 100% no-repeat;
+  cursor: grab;
+  /* sideways swipes turn it, up and down still scrolls the page */
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.handheld.held {
+  cursor: grabbing;
+}
+
+/* the 3D model that stands in for the picture while it's being turned (turn.js) */
+.handheld-3d {
+  position: absolute;
+  inset: -18%;
+  width: 136%;
+  height: 136%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.handheld.turning {
+  background: none;
+}
+
+.handheld.turning > * {
+  visibility: hidden;
+}
+
+.handheld.turning > .handheld-3d {
+  visibility: visible;
+}
+
+.handheld-slot {
+  position: absolute;
+  top: 8.94%;
+  left: 34.26%;
+  width: 31.49%;
+  height: 9.46%;
+  border-radius: 0.5rem;
+  opacity: 0;
+  box-shadow: 0 -0.25rem 1.25rem 0.125rem var(--slot-glow), inset 0 0 0 2px var(--slot-glow);
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.handheld.calling .handheld-slot {
+  opacity: 0.55;
+}
+
+.handheld.ready .handheld-slot {
+  opacity: 1;
+}
+
+.handheld-screen {
+  position: absolute;
+  top: 27.7%;
+  left: 28.8%;
+  width: 42.4%;
+  height: 55.7%;
+  container-type: size;
+  overflow: hidden;
+  border-radius: 4.2% / 5.6%;
+  background: var(--screen);
+  color: var(--screen-ink);
+}
+
+.handheld-screen > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5cqh;
+  font-size: max(9.5cqw, 0.875rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+  animation: screen-in 0.35s var(--ease-spring);
+}
+
+.handheld-screen :is(img, svg) {
+  width: 34cqh;
+  height: 34cqh;
+  object-fit: cover;
+  border-radius: 8cqh;
+}
+
+.handheld-screen > div:has(.dots, strong) {
+  gap: 4cqh;
+  font-size: max(8.5cqw, 0.8125rem);
+}
+
+.handheld-screen strong {
+  font-size: 1.9em;
+}
+
+/* drawn line by line, like the skill icons */
+.handheld-screen .drawn {
+  width: 44cqh;
+  height: 44cqh;
+  stroke-dasharray: 1 2;
+  animation: icon-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+/* Switched on: dark glass, a line of light that opens up, then what's on the screen */
+.waking .handheld-screen::before,
+.waking .handheld-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  background: var(--screen-off);
+  animation: screen-off 0.42s step-end;
+}
+
+.waking .handheld-screen::after {
+  background: var(--screen-flash);
+  animation: screen-on 0.55s ease-out 0.16s backwards;
+}
+
+.waking .handheld-screen > div {
+  animation: screen-in 0.45s var(--ease-spring) 0.62s backwards;
+}
+
+@keyframes screen-off {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes screen-on {
+  from {
+    opacity: 1;
+    transform: scale(0, 0.012);
+  }
+
+  30% {
+    opacity: 1;
+    transform: scale(1, 0.012);
+  }
+
+  52% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* and the power runs out of the console along the traces */
+.woke .traces {
+  animation: traces-run 0.85s cubic-bezier(0.4, 0, 0.5, 1) 0.4s backwards;
+}
+
+@keyframes traces-run {
+  from {
+    clip-path: circle(0 at 50% var(--wake-y));
+  }
+
+  to {
+    clip-path: circle(110vmax at 50% var(--wake-y));
+  }
+}
+
+/* ---------- A cartridge going in: light in its project's colour ----------
+   One soft shape behind the console and one inside its shell. Each is painted once and
+   only faded and scaled. */
+.spill,
+.spill-shell {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.spill {
+  /* never wider than the window: that would let the page slide sideways */
+  inset: -42% 0 -30%;
+  transform-origin: 50% 38%;
+  /* thins out along a curve, so that it has no edge */
+  background: radial-gradient(
+    50% 42% at 50% 42%,
+    color-mix(in srgb, var(--spill, transparent) 85%, transparent),
+    color-mix(in srgb, var(--spill, transparent) 58%, transparent) 30%,
+    color-mix(in srgb, var(--spill, transparent) 26%, transparent) 55%,
+    color-mix(in srgb, var(--spill, transparent) 7%, transparent) 78%,
+    transparent
+  );
+}
+
+.spill-shell {
+  inset: 0;
+  background: radial-gradient(70% 110% at 50% 10%, var(--spill, transparent), transparent);
+}
+
+/* browsers fetch a picture again to use it as a mask, so that waits until it's needed */
+.spilling .spill-shell {
+  -webkit-mask: var(--img-console) center / 100% 100% no-repeat;
+  mask: var(--img-console) center / 100% 100% no-repeat;
+}
+
+@media (min-width: 1025px) {
+  .spill {
+    inset-inline: -22%;
+  }
+}
+
+/* ---------- The rare one (see CODE in main.js) ---------- */
+.handheld,
+.rail-contact {
+  transition: filter 0.4s var(--ease-out);
+}
+
+.rare :is(.handheld, .rail-contact) {
+  filter: hue-rotate(27deg);
+}
+
+/* ---------- The cartridges a skill was used in ---------- */
+.used {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 2.5%;
+  width: 100%;
+  margin: 0;
+  padding: 4.5% 0 0;
+  list-style: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s var(--ease-out);
+}
+
+.used.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.used li {
+  flex: none;
+  width: min(17%, calc(100% / var(--of, 1) - 2.5%));
+  aspect-ratio: 140 / 160;
+}
+
+/* out from behind the console */
+.used.open li {
+  animation: come-out 0.5s var(--ease-spring) calc(var(--n) * 0.06s) backwards;
+}
+
+@keyframes come-out {
+  from {
+    transform: translateY(-105%) scale(0.7);
+  }
+}
+
+.used .cart,
+.guest .cart {
+  cursor: pointer;
+  animation: none;
+}
+
+/* one of them on its way to the slot, and in it */
+.guest {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.guest.behind {
+  z-index: -1;
+}
+
+@media (max-width: 1024px) {
+  .used {
+    position: static;
+    gap: 0.75rem;
+    justify-content: flex-start;
+    padding: 1.125rem 0 0;
+  }
+
+  .used:not(.open) {
+    display: none;
+  }
+
+  .used li {
+    width: min(6rem, calc((100% - 0.75rem * (var(--of, 1) - 1)) / var(--of, 1)));
+  }
+
+  @keyframes come-out {
+    from {
+      opacity: 0;
+      transform: translateY(-1.25rem) scale(0.6);
+    }
+  }
+}
+
+.handheld-screen .dots {
+  display: flex;
+  gap: 2cqw;
+}
+
+.handheld-screen .dots i {
+  width: 2.4cqw;
+  height: 2.4cqw;
+  border-radius: 9px;
+  background: currentColor;
+  opacity: 0.3;
+}
+
+.handheld-screen .dots .on {
+  width: 6cqw;
+  opacity: 1;
+}
+
+.handheld-screen .mark {
+  width: 34cqw;
+  height: auto;
+  border-radius: 0;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* starting up: a bar fills under the logo */
+.handheld-screen .bar {
+  width: 34cqh;
+  height: max(3cqh, 3px);
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.handheld-screen .bar::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+  animation: fill 0.38s ease-in-out backwards;
+}
+
+@keyframes fill {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.handheld-keys button {
+  position: absolute;
+  border: 0;
+  background: center / 100% 100% no-repeat;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.handheld-keys .key-pad {
+  top: 35.17%;
+  left: 2.79%;
+  width: 21.96%;
+  height: 38.09%;
+  background-image: var(--img-pad);
+}
+
+.handheld-keys .key-a {
+  top: 36.74%;
+  left: 82.84%;
+  width: 12.13%;
+  height: 21.06%;
+  border-radius: 50%;
+  background-image: var(--img-a);
+}
+
+.handheld-keys .key-b {
+  top: 55.08%;
+  left: 74.36%;
+  width: 12.04%;
+  height: 20.87%;
+  border-radius: 50%;
+  background-image: var(--img-b);
+}
+
+.handheld-keys :is(.key-a, .key-b):active {
+  transform: translateY(2%) scale(0.94);
+}
+
+/* the pad tips towards the side being pressed */
+.handheld-keys .key-pad[data-side="left"] {
+  transform: perspective(20rem) rotateY(-14deg);
+}
+
+.handheld-keys .key-pad[data-side="right"] {
+  transform: perspective(20rem) rotateY(14deg);
+}
+
+.handheld-keys .key-pad[data-side="up"] {
+  transform: perspective(20rem) rotateX(14deg);
+}
+
+.handheld-keys .key-pad[data-side="down"] {
+  transform: perspective(20rem) rotateX(-14deg);
+}
+
+/* ---------- Shelf ---------- */
+.shelf {
+  /* as many rows as this side needs (--per: cartridges to a side), each as tall as fits */
+  --rows: round(up, calc(var(--per) / var(--cols)), 1);
+  --side: calc((100vw - 8vw - var(--console)) / 2 - 1.5rem);
+  --cart: min(
+    11.5rem,
+    calc((var(--deck) - var(--gap) * (var(--rows) - 1)) / var(--rows) * 0.86),
+    calc((var(--side) - var(--gap) * (var(--cols) - 1)) / var(--cols))
+  );
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  width: calc(var(--cart) * var(--cols) + var(--gap) * (var(--cols) - 1) + 1px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.deck.many {
+  --cols: 2;
+}
+
+@media (min-width: 1280px) and (min-aspect-ratio: 3 / 2) {
+  .cartridge-hero {
+    --cols: 2;
+    --wide: 47vw;
+  }
+}
+
+/* the hollow a cartridge rests in, left empty while it's away */
+.shelf li {
+  position: relative;
+  width: var(--cart);
+  aspect-ratio: 140 / 160;
+}
+
+.shelf li::before {
+  content: "";
+  position: absolute;
+  inset: -2.4% -2.9%;
+  background: var(--img-dock) center / 100% 100% no-repeat;
+}
+
+.cart {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+  border: 0;
+  background: var(--img-cart) center / 100% 100% no-repeat;
+  color: var(--title-color);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* `translate` is the lift; `transform` is left to the flight to the console */
+  transition: translate var(--dur) var(--ease-spring), scale 0.15s var(--ease-out);
+  animation: cart-in 0.6s var(--ease-spring) calc(0.25s + var(--i) * 0.07s) backwards;
+}
+
+@keyframes cart-in {
+  from {
+    opacity: 0;
+    translate: 0 -2.5rem;
+  }
+}
+
+.cart.picked {
+  translate: 0 -0.625rem;
+}
+
+@media (hover: hover) {
+  .cart:hover {
+    translate: 0 -0.625rem;
+  }
+}
+
+.cart.away {
+  translate: none;
+}
+
+.cart.dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.cart:active:not(.dragging) {
+  scale: 0.97;
+}
+
+.cart:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 0;
+  border-radius: 14%;
+}
+
+/* opened before: a small light in the corner */
+.cart.seen::after {
+  content: "";
+  position: absolute;
+  top: 8%;
+  right: 11%;
+  width: 7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--seen);
+  box-shadow: 0 0 0.375rem 0.0625rem var(--seen);
+  animation: seen-in 0.45s var(--ease-spring) backwards;
+}
+
+.cart.hardware.seen::after {
+  --seen: var(--seen2);
+}
+
+@keyframes seen-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+.cart.hardware {
+  background-image: var(--img-cart2);
+}
+
+.cart.hardware .cart-label {
+  background: var(--sticker2);
+}
+
+.cart.hardware .cart-label b {
+  background: color-mix(in srgb, var(--sticker2-ink) 14%, transparent);
+  color: var(--sticker2-ink);
+}
+
+/* "coming soon": the two plugs, not connected to anything yet */
+.cart-label svg {
+  flex: 1;
+  min-height: 0;
+  width: 58%;
+  margin: 3% auto 6%;
+  color: var(--sticker2-ink);
+}
+
+/* the sticker sits in the recess of the render */
+.cart-label {
+  position: absolute;
+  top: 21.5%;
+  left: 10.3%;
+  width: 79.4%;
+  height: 64.8%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 6cqw;
+  background: var(--sticker);
+  pointer-events: none;
+}
+
+.cart-label b {
+  flex: none;
+  padding: 0 6cqw;
+  overflow: hidden;
+  font-size: 11.5cqw;
+  font-weight: 700;
+  line-height: 17.5cqw;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--screen-ink);
+}
+
+.cart-label img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Inside the screen ---------- */
+.world {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: var(--screen-ink);
+  transform-origin: 50% 50%;
+}
+
+.world::backdrop {
+  background: none;
+}
+
+/* opened behind the loading bar, a moment before it's needed */
+.world.waiting {
+  opacity: 0;
+}
+
+/* the console's empty screen, and the page on it */
+.world-glass {
+  position: absolute;
+  inset: 0;
+  background: var(--screen);
+}
+
+.world-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-md) max(5vw, 1.25rem);
+  /* sideways swipes go to the next project (main.js) */
+  touch-action: pan-y pinch-zoom;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/* the cartridge that's next, while the page is being swiped */
+.peek {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7.5rem;
+  aspect-ratio: 140 / 160;
+  transform: translate(-50%, -50%) translateX(100vw);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.16s var(--ease-out), visibility 0.16s;
+}
+
+.peek.on {
+  visibility: visible;
+  opacity: 1;
+}
+
+.peek .cart {
+  animation: none;
+}
+
+.world {
+  --ink: rgb(246, 248, 255);
+  --ink-soft: rgba(246, 248, 255, 0.86);
+  --plate: rgba(255, 255, 255, 0.13);
+  color: var(--ink);
+}
+
+.world.bright {
+  --ink: rgb(12, 16, 32);
+  --ink-soft: rgba(12, 16, 32, 0.86);
+  --plate: rgba(12, 16, 32, 0.08);
+}
+
+/* the project's own colours, over the blue of the screen */
+.world-air {
+  position: absolute;
+  inset: 0;
+  background: center / 100% 100% no-repeat;
+}
+
+/* stays in reach however far the page is scrolled */
+.world-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.world-steps {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.world-steps p {
+  min-width: 3.5em;
+  text-align: center;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+/* nothing behind it to read it on once the page moves under it */
+.world-page.moved .world-steps p {
+  opacity: 0;
+}
+
+/* Laid out like the hero: the thing itself in the middle, what goes with it on each side */
+.world-body {
+  --top: 5.5rem;
+  --size: min(calc(90vw / var(--wide, 4)), 33svh);
+  /* as large as fits under the title, which it overlaps */
+  --shot: min(60vw, calc((100svh - var(--top) - var(--size) * 0.8 - 1.5rem) * var(--ratio, 1.778)));
+  display: grid;
+  flex: none;
+  grid-template: "title title title" auto "copy picture side" auto / minmax(0, 1fr) var(--shot) minmax(0, 1fr);
+  column-gap: clamp(1rem, 2vw, 2.5rem);
+  align-items: end;
+  min-height: calc(100svh - var(--top) - 1.5rem);
+  align-content: start;
+}
+
+.world h2 {
+  grid-area: title;
+  outline: none;
+  /* room for the tails of letters like p, which the picture then slides up under */
+  margin: 0 0 calc(var(--size) * -0.38);
+  padding-bottom: calc(var(--size) * 0.18);
+  overflow: hidden;
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 0.98;
+  text-align: center;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.world h2 span {
+  display: inline-block;
+  /* the tight spacing would otherwise leave the last letter outside its box */
+  padding-right: 0.055em;
+  letter-spacing: -0.055em;
+}
+
+.world-picture {
+  position: relative;
+  grid-area: picture;
+}
+
+.world-picture :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* no frame: its backdrop runs out into the page's */
+.world-picture > img {
+  --fade: transparent, #000 9%, #000 91%, transparent;
+  -webkit-mask: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, transparent, #000 16%, #000 92%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(to right, var(--fade)) intersect, linear-gradient(to bottom, transparent, #000 16%, #000 92%, transparent);
+}
+
+/* websites and desktop apps run on a laptop: a picture of one, with the project's own
+   picture laid exactly over its screen */
+.on-laptop .world-body {
+  --ratio: 1.566;
+}
+
+.laptop {
+  position: relative;
+  container-type: inline-size;
+}
+
+.laptop::before {
+  content: "";
+  position: absolute;
+  inset: auto 3% -3%;
+  height: 12%;
+  background: radial-gradient(closest-side, rgba(6, 8, 24, 0.5), transparent);
+}
+
+.laptop-body {
+  position: relative;
+}
+
+.world-picture .laptop-body + img {
+  position: absolute;
+  top: 6.324%;
+  left: 9.596%;
+  width: 80.808%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: top;
+  /* shares its centre with the curve of the frame, at any size */
+  border-radius: 1.3cqi;
+}
+
+.world-picture > * + * {
+  margin-top: var(--space-md);
+}
+
+.world-picture canvas {
+  border-radius: clamp(1rem, 2vw, 2rem);
+  touch-action: none;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+
+.world-text {
+  grid-area: copy;
+  max-width: 34ch;
+  padding-bottom: 8%;
+  font-size: clamp(1.0625rem, 1.35vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+
+.world-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.5rem;
+  padding-bottom: 8%;
+}
+
+.world-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.875rem;
+}
+
+.world-tech {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.world-tech li {
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
+  background: var(--plate);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* the other cartridges, to go straight to the next project */
+.world-more {
+  margin-top: var(--space-section);
+  padding-bottom: var(--space-xl);
+  text-align: center;
+}
+
+.world-more h3 {
+  margin-bottom: var(--space-lg);
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+
+.world-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.world-shelf li {
+  width: clamp(6.5rem, 11vw, 10rem);
+  aspect-ratio: 140 / 160;
+}
+
+.world-shelf .cart {
+  cursor: pointer;
+  animation: none;
+  filter: drop-shadow(0 0.75rem 1rem rgba(4, 8, 32, 0.28));
+}
+
+.world-shelf .cart:focus-visible,
+.world .world-key:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* arriving: the title rises out of its line and the picture leans back into place */
+@keyframes title-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes picture-rise {
+  from {
+    opacity: 0;
+    transform: perspective(70rem) translateY(16%) rotateX(-26deg) scale(0.86);
+  }
+}
+
+@keyframes side-rise {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}
+
+.world.arriving h2 span {
+  animation: title-rise 0.8s var(--ease-spring) var(--wait, 0ms) backwards;
+}
+
+.world.arriving .world-picture {
+  animation: picture-rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.08) calc(var(--wait, 0ms) + 80ms) backwards;
+}
+
+.world.arriving :is(.world-text, .world-side) {
+  animation: side-rise 0.6s var(--ease-out) calc(var(--wait, 0ms) + 260ms) backwards;
+}
+
+/* "Coming soon": two plugs that draw themselves in, cords first (--d is the order, see
+   project.js), then keep almost meeting. They sit low, clear of the title. */
+.world.soon .world-picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+}
+
+.world.soon .world-picture svg {
+  position: absolute;
+  inset: 24% 0 0;
+  width: 100%;
+  height: 76%;
+  overflow: visible;
+  stroke-width: 1.1;
+  stroke-dasharray: 1 2;
+}
+
+/* the draw-in is on the groups (dashoffset is inherited) and its replay on hover is on
+   the lines, so ending a hover never starts it again */
+.world.soon:not(.waiting) .world-picture g {
+  animation: icon-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--wait, 0ms) + var(--d) * 0.35s + 0.5s) backwards;
+}
+
+.world.soon .world-picture path {
+  --near: near 3.2s ease-in-out calc(var(--wait, 0ms) + 2.4s) infinite alternate backwards;
+  animation: var(--near);
+}
+
+@media (hover: hover) {
+  .world.soon .world-picture:hover path {
+    animation: var(--near), icon-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d) * 0.2s) backwards;
+  }
+}
+
+/* the cord, body and prongs of the lower plug; everything else belongs to the upper one */
+.world.soon .world-picture :is(g:first-child path:first-child, g:nth-child(2) path:first-child, g:nth-child(3) path) {
+  --way: -1;
+}
+
+@keyframes near {
+  from {
+    transform: translate(calc(var(--way, 1) * 1.7px), calc(var(--way, 1) * -1.7px));
+  }
+
+  to {
+    transform: translate(calc(var(--way, 1) * 0.5px), calc(var(--way, 1) * -0.5px));
+  }
+}
+
+/* Keys without the blue, so they suit any project's colours: .main is the one that
+   stands out most from the page */
+.electronics .world .world-key {
+  --face: url("/images/parts/gkey-dark.webp");
+  --key-shadow: 0 2px 3px rgba(4, 6, 20, 0.16), 0 8px 16px -4px rgba(4, 6, 20, 0.28);
+  min-width: 3.25rem;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+
+.electronics .world .world-steps .world-key {
+  padding-inline: 0.5rem;
+}
+
+.electronics .world:not(.bright) .world-key.main,
+.electronics .world.bright .world-key:not(.main) {
+  --face: url("/images/parts/gkey-white.webp");
+  --ink-key: rgb(14, 16, 24);
+  --lit: 0.95;
+}
+
+.electronics .world [hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .world-page {
+    padding-inline: 1.25rem;
+  }
+
+  .world-body {
+    --size: min(calc((100vw - 2.5rem) / var(--wide, 4)), 9rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 0;
+    margin-top: var(--space-sm);
+  }
+
+  .world h2 {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* zoomed in to the devices in the picture, from the first to the last (extent() in
+     main.js): only its empty backdrop goes past the sides of the window */
+  .world-picture {
+    width: 100vw;
+    margin: calc(var(--size) * -0.3 - 1.5rem) -1.25rem 0;
+    overflow-x: clip;
+  }
+
+  .world-picture > img {
+    --w: calc(100vw / var(--span, 1));
+    width: var(--w);
+    max-width: none;
+    margin-left: calc(50vw - var(--mid, 0.5) * var(--w));
+  }
+
+  .on-laptop .world-picture {
+    margin-top: calc(var(--size) * -0.22 - 1.5rem);
+    padding-inline: 0.25rem;
+  }
+
+  .world-picture:has(canvas) {
+    width: 100%;
+    margin: 0;
+  }
+
+  .world.soon .world-picture {
+    width: 100%;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .world-text {
+    max-width: 38ch;
+    padding: 0;
+    text-align: center;
+  }
+
+  .world-side {
+    align-items: center;
+    padding: 0;
+  }
+
+  .world-actions,
+  .world-tech {
+    justify-content: center;
+  }
+
+  .world-shelf {
+    gap: 0.875rem;
+  }
+
+  .world-shelf li {
+    width: calc((100% - 1.75rem) / 3);
+    max-width: 8.75rem;
+  }
+}
+
+/* ---------- Tablets and phones: the cartridges go under the console ---------- */
+@media (max-width: 1024px) {
+  .cartridge-hero {
+    /* a phone on its side: small enough to be seen whole */
+    --console: min(100%, 44rem, max(20rem, calc((100svh - 9rem) * 1.6)));
+  }
+
+  .deck {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: 1rem;
+    margin-inline: 0;
+  }
+
+  .cartridge-hero .console-stage {
+    order: -1;
+    flex: none;
+    width: 100%;
+    height: auto;
+    margin: 3.5rem 0 0.5rem;
+  }
+
+  /* both halves flow as one list */
+  .shelf {
+    display: contents;
+  }
+
+  .deck li {
+    --cart: min(calc((100% - 5rem) / 6), 8.75rem);
+  }
+}
+
+@media (max-width: 768px) {
+  .cartridge-hero {
+    padding-top: 0;
+  }
+
+  .deck {
+    order: 2;
+    flex: none;
+    gap: 0.875rem;
+    min-height: 0;
+    margin-bottom: var(--space-sm);
+  }
+
+  .deck li {
+    --cart: min(calc((100% - 1.75rem) / 3), 8.75rem);
+  }
+
+  .console-hero.cartridge-hero .hero-title {
+    font-size: clamp(3rem, 16.5vw, 8rem);
+  }
+
+  .cartridge-hero .hero-footer {
+    align-items: flex-start;
+  }
+}
+
+/* ---------- Beside the console: about and skills ---------- */
+/* where the console comes to rest. It has no height of its own on wide windows: the
+   console floats beside the text for as long as the column goes on. */
+.rail {
+  pointer-events: none;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(2.5rem, 5vw, 6rem);
+  /* the console may use the margin */
+  margin-right: -5vw;
+}
+
+.beside-text {
+  order: -1;
+}
+
+.rail-skills {
+  display: none;
+}
+
+.beside .about-statement {
+  /* tall enough to read at the pace of the screen beside it */
+  margin: 0;
+  padding-block: 12svh;
+  font-size: clamp(1.75rem, 2.9vw, 3.25rem);
+}
+
+.beside .about-facts {
+  gap: var(--space-md);
+  margin-top: 0;
+}
+
+.beside .about-facts dd {
+  font-size: clamp(1.125rem, 1.45vw, 1.625rem);
+}
+
+.skill-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xl);
+  margin-top: 22svh;
+  padding-bottom: 14svh;
+  scroll-margin-top: 20svh;
+}
+
+.skill-group h3 {
+  margin-bottom: 1.125rem;
+  font-size: clamp(1.5rem, 2vw, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--title-color);
+}
+
+.skill-group .skills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-note {
+  max-width: none;
+  min-height: 1.5em;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--text-color);
+}
+
+.skill-note button {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--title-color);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+/* the same glass as the other buttons (console-theme.css); blue while it's the one on
+   the console's screen */
+.skill-key {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.25rem 0.5rem 1rem;
+  box-shadow: var(--key-shadow);
+  color: var(--key2-ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: translate 0.15s var(--ease-out), filter 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+
+/* hardware skills are the colour of the console's own pad, in both themes */
+.hardware .skill-key {
+  --face: url("/images/parts/gkey-lilac.webp");
+  color: rgb(14, 24, 84);
+}
+
+.skill-groups .skill-key.on {
+  --face: var(--img-key);
+  color: rgb(255, 255, 255);
+}
+
+.skill-key .letters {
+  padding-left: 0.25rem;
+}
+
+@media (hover: hover) {
+  .skill-key:hover {
+    filter: brightness(1.15);
+    translate: 0 -1px;
+  }
+
+  .light-theme .skill-key:not(.on):hover {
+    filter: none;
+    color: var(--accent);
+  }
+
+  .skill-groups .hardware .skill-key:not(.on):hover {
+    filter: brightness(1.07);
+    color: rgb(14, 24, 84);
+  }
+}
+
+.skill-key:active {
+  box-shadow: none;
+  filter: brightness(0.9);
+  translate: 0 1px;
+}
+
+.skill-key .skill-icon {
+  display: grid;
+  margin: 0;
+  font-size: 0;
+  color: inherit;
+}
+
+.skill-key .skill-icon svg {
+  width: 1.625rem;
+  height: auto;
+}
+
+@media (max-width: 1024px) {
+  .beside {
+    display: block;
+    margin-right: 0;
+  }
+
+  /* here the console has a place of its own in each part */
+  .rail {
+    width: min(100%, 34rem, max(20rem, calc((100svh - 9rem) * 1.6)));
+    margin-inline: auto;
+    aspect-ratio: 1305 / 734;
+  }
+
+  .rail-skills {
+    display: block;
+  }
+
+  .beside .about-statement {
+    padding-block: var(--space-xl);
+  }
+
+  .skill-groups {
+    gap: var(--space-lg);
+    margin-top: var(--space-section);
+    padding-bottom: 0;
+    scroll-margin-top: 6rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .skill-group .skills-grid {
+    gap: 0.625rem;
+  }
+
+  .skill-key {
+    font-size: 1rem;
+  }
+}
+
+/* ---------- Footer ----------
+   The page ends in one wide sheet of clear plastic, nearly as wide as the window. The
+   console lies in a hollow cut to its outline, with the title beside it. Under them the
+   ways to get in touch share one line: the pad moves a lit key along it, A presses it. */
+.electronics .footer-sheet {
+  --face: var(--img-glass);
+  --rim: 48px;
+  --edge: 1.25rem;
+  --pad: clamp(1rem, 1.5vw, 1.75rem);
+  /* the glow under the console may not make the page wider */
+  overflow: clip;
+  overflow-clip-margin: 2px;
+  gap: 0;
+  margin: 0 calc(50% - 50vw + var(--edge)) var(--edge);
+  padding: clamp(1.75rem, 3vw, 3.25rem) clamp(1.75rem, 4vw, 4.5rem) clamp(1.25rem, 1.75vw, 1.75rem);
+  box-shadow: var(--shadow);
+}
+
+.electronics .footer-sheet::before {
+  display: block;
+}
+
+.footer-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* so the title starts where the third word under it does */
+  gap: calc(var(--pad) * 2);
+  align-items: center;
+}
+
+.footer-say {
+  container-type: inline-size;
+}
+
+footer .footer-ask {
+  max-width: none;
+  font-size: clamp(1.125rem, 1.6vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--title-color);
+}
+
+/* the second line is as wide as its half of the sheet */
+footer .message-text {
+  margin-top: 0.1em;
+  font-size: 18.6cqi;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+
+footer .message-text span {
+  display: block;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+/* the hollow is a little wider than the console */
+.rail-contact {
+  grid-area: 1 / 1;
+  position: relative;
+  /* on short windows it gives way, so the whole footer fits under the header */
+  width: min(91%, max(20rem, calc((100svh - 23rem) * 1.778)));
+  margin: 2.6% auto;
+  aspect-ratio: 1305 / 734;
+}
+
+.rail-contact::before {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  background: var(--img-cradle) center / 100% 100% no-repeat;
+}
+
+/* Once the console is in (.docked): a glow comes up under it and stays, and a light runs
+   round the gap from the slot, both ways, until the two halves meet underneath. The glow
+   is a small blurred picture, so showing it costs nothing. */
+.rail-contact::after {
+  content: "";
+  position: absolute;
+  inset: -44% -27%;
+  background: url("/images/parts/glow.webp") center / 100% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease-out);
+}
+
+.rail-contact.docked::after {
+  opacity: var(--glow);
+  animation: glow-up 1.5s var(--ease-out) backwards;
+}
+
+@keyframes glow-up {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  45% {
+    opacity: var(--glow-peak);
+  }
+}
+
+.dock-light {
+  position: absolute;
+  inset: -5%;
+  z-index: 1;
+  width: 110%;
+  height: 110%;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+
+/* the outline counts as 2 long, so each half is 1 */
+.dock-light use {
+  stroke: var(--dock-line);
+  stroke-width: 4;
+  stroke-dasharray: 1 3;
+}
+
+.dock-light use:first-child {
+  stroke: var(--dock-haze);
+  stroke-width: 10;
+}
+
+.dock-light .back use {
+  stroke-dashoffset: -1;
+}
+
+.docked .dock-light {
+  opacity: var(--dock-stay);
+  animation: dock-flash 1.6s var(--ease-out) backwards;
+}
+
+.docked .dock-light use {
+  animation: dock-run 0.75s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+
+.docked .dock-light .back use {
+  animation-name: dock-run-back;
+}
+
+@keyframes dock-flash {
+  from,
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes dock-run {
+  from {
+    stroke-dasharray: 0 4;
+  }
+}
+
+@keyframes dock-run-back {
+  from {
+    stroke-dasharray: 0 4;
+    stroke-dashoffset: -2;
+  }
+}
+
+/* and the power reaches the lit contact */
+.contact-menu.docked::before,
+.contact-menu.docked::after {
+  animation: key-flash 0.7s var(--ease-out) 0.6s;
+}
+
+@keyframes key-flash {
+  25% {
+    filter: brightness(1.4);
+  }
+}
+
+/* the words line up with the edge of the sheet's content, so the key reaches past it */
+.contact-menu {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: clamp(1.75rem, 4.5svh, 3.5rem) calc(var(--pad) * -1) clamp(1rem, 2.5svh, 1.75rem);
+  padding: 0;
+  list-style: none;
+}
+
+/* one key for all four: it glides to the lit word (--x to --h are set in sections.js).
+   Drawn twice for the same reason as the other keys (console-theme.css). */
+.contact-menu::before,
+.contact-menu::after {
+  --rim: 34px;
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  translate: var(--x, 0) var(--y, 0);
+  border: 1px solid transparent;
+  border-image: var(--img-key) 84 fill / var(--rim);
+  border-radius: calc(var(--rim) * 0.79);
+  box-shadow: var(--key-shadow);
+  pointer-events: none;
+}
+
+.contact-menu::after {
+  border-image: var(--img-key) 90 fill / calc(var(--rim) * 1.0714);
+  box-shadow: none;
+}
+
+.contact-menu.ready::before,
+.contact-menu.ready::after {
+  transition: translate 0.45s var(--ease-spring), width 0.45s var(--ease-spring), height 0.45s var(--ease-spring);
+}
+
+.contact-menu:has(.contact-row:active)::before,
+.contact-menu:has(.contact-row:active)::after {
+  filter: brightness(0.9);
+}
+
+.contact-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.75rem;
+  align-items: center;
+  padding: clamp(0.75rem, 1.1vw, 1.375rem) var(--pad) clamp(0.875rem, 1.2vw, 1.5rem);
+  border-radius: 1.6875rem;
+  color: var(--dim);
+  transition: color 0.2s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.contact-row.picked {
+  color: rgb(255, 255, 255);
+}
+
+/* only on the console's screen */
+.contact-icon {
+  display: none;
+}
+
+.contact-label {
+  font-size: clamp(2rem, 3.2vw, 4rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+.contact-value {
+  grid-area: 2 / 1 / auto / -1;
+  justify-self: start;
+  font-size: clamp(0.875rem, 1.25vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  color: var(--text-color);
+  transition: color 0.2s var(--ease-out);
+}
+
+.picked .contact-value {
+  color: inherit;
+}
+
+.contact-go {
+  display: block;
+  width: clamp(1.375rem, 1.8vw, 2.25rem);
+  height: auto;
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+.picked .contact-go {
+  opacity: 1;
+}
+
+footer .footer-bottom {
+  align-items: center;
+  padding-top: clamp(1rem, 1.5vw, 1.5rem);
+}
+
+.electronics .top-key {
+  --rim: 20px;
+  position: relative;
+  isolation: isolate;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  box-shadow: var(--key-shadow-small);
+  color: var(--key2-ink);
+}
+
+/* the title goes back to one line over the console, and the ways are stacked */
+@media (max-width: 1024px) {
+  .footer-main {
+    display: block;
+  }
+
+  footer .message-text {
+    font-size: 10.35cqi;
+  }
+
+  footer .message-text span {
+    display: inline;
+  }
+
+  .rail-contact {
+    width: min(90%, 34rem, max(18rem, calc((100svh - 9rem) * 1.6)));
+    margin-block: 2.25rem;
+  }
+
+  .contact-menu {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: 0 1rem;
+  }
+
+  .contact-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 1.25rem;
+    padding-block: 0.625rem 0.75rem;
+  }
+
+  .contact-label {
+    font-size: 3rem;
+  }
+
+  .contact-value {
+    grid-area: 1 / 2;
+    font-size: 1.125rem;
+  }
+
+  .contact-go {
+    width: 1.625rem;
+    opacity: 0.7;
+  }
+}
+
+@media (max-width: 768px) {
+  .electronics .footer-sheet {
+    --rim: 36px;
+    --edge: 0.5rem;
+    --pad: 0.875rem;
+    padding: 1.5rem 1.25rem 1rem;
+  }
+
+  footer .message-text {
+    font-size: 18cqi;
+  }
+
+  footer .message-text span {
+    display: block;
+  }
+
+  .contact-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+  }
+
+  .contact-label {
+    font-size: 2.5rem;
+  }
+
+  /* the address goes under the word */
+  .contact-value {
+    grid-area: 2 / 1;
+    font-size: 1rem;
+  }
+
+  .contact-go {
+    grid-area: 1 / 2 / 3;
+    width: 1.5rem;
+  }
+}
+
+/* larger to a thumb than they look */
+@media (pointer: coarse) {
+  .header .left-section a,
+  .menu-button {
+    position: relative;
+  }
+
+  .header .left-section a::after,
+  .menu-button::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 2.75rem);
+    height: 2.75rem;
+    translate: -50% -50%;
+  }
+}

@@ -25,6 +25,8 @@ body {
   --dock-line: rgb(150, 182, 255);
   --dock-haze: rgba(70, 120, 255, 0.28);
   --dock-stay: 0.4;
+  --flash: rgb(64, 122, 255);
+  --flash-core: rgb(196, 214, 255);
 }
 
 body.light-theme {
@@ -50,6 +52,8 @@ body.light-theme {
   --dock-line: rgb(32, 84, 240);
   --dock-haze: rgba(50, 105, 255, 0.22);
   --dock-stay: 0.35;
+  --flash: rgb(70, 126, 255);
+  --flash-core: rgb(120, 162, 255);
 }
 
 /* Flying into the screen pushes the hero past the edges of the window. Cut off here,
@@ -147,13 +151,30 @@ html,
 .handheld {
   position: relative;
   aspect-ratio: 1305 / 734;
-  background: var(--img-console) center / 100% 100% no-repeat;
   cursor: grab;
   /* sideways swipes turn it, up and down still scrolls the page */
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* The picture. It has a layer of its own, and so do the screen and the keys: while the model
+   stands in for them they're only made too faint to see. That way they're there at once
+   afterwards, instead of being drawn again, which can leave a hole for a moment */
+.handheld::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--img-console) center / 100% 100% no-repeat;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .handheld::before,
+  .handheld-screen,
+  .handheld-keys {
+    will-change: opacity;
+  }
 }
 
 .handheld.held {
@@ -163,23 +184,42 @@ html,
 /* the 3D model that stands in for the picture while it's being turned (turn.js) */
 .handheld-3d {
   position: absolute;
-  inset: -18%;
+  inset: -35% -18%;
   width: 136%;
-  height: 136%;
+  height: 170%;
   visibility: hidden;
   pointer-events: none;
 }
 
-.handheld.turning {
-  background: none;
+.handheld.turning::before,
+.handheld.turning > :is(.handheld-screen, .handheld-keys) {
+  opacity: 0.002;
 }
 
-.handheld.turning > * {
+.handheld.turning > :not(.handheld-screen, .handheld-keys) {
   visibility: hidden;
 }
 
-.handheld.turning > .handheld-3d {
+.handheld.turning button {
+  pointer-events: none;
+}
+
+.handheld:is(.turning, .landed) > .handheld-3d {
   visibility: visible;
+}
+
+/* Fading out over the picture once it's back. Only inside the shell's rim: that's
+   see-through, and two of them on top of each other would show */
+.handheld.landed > .handheld-3d {
+  opacity: 0;
+  clip-path: inset(31.8% 16.5% 28.2% 19.1% round 3% 14% 14% 3% / 5% 20% 20% 5%);
+  animation: hand-over 0.32s ease-in-out backwards;
+}
+
+@keyframes hand-over {
+  from {
+    opacity: 1;
+  }
 }
 
 .handheld-slot {
@@ -343,6 +383,45 @@ html,
   background: radial-gradient(70% 110% at 50% 10%, var(--spill, transparent), transparent);
 }
 
+/* the light behind it as it turns over to the other theme (app.js) */
+.burst {
+  position: absolute;
+  inset: -75% -38%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    var(--flash-core),
+    color-mix(in srgb, var(--flash) 80%, transparent) 22%,
+    color-mix(in srgb, var(--flash) 46%, transparent) 42%,
+    color-mix(in srgb, var(--flash) 17%, transparent) 64%,
+    color-mix(in srgb, var(--flash) 4%, transparent) 84%,
+    transparent
+  );
+}
+
+/* and the energy that runs out from it over the whole screen, in the console's shape: a
+   bright front with a trail behind it. Drawn once and enlarged, so it costs next to nothing */
+.wave {
+  position: fixed;
+  inset: 0;
+  z-index: 90; /* under the header */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wave i {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 13% 29% 29% 13% / 23% 50% 50% 23%;
+  will-change: scale, opacity;
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--flash) 70%, transparent),
+    inset 0 0 3px 1px var(--flash-core),
+    inset 0 0 16px 2px var(--flash),
+    inset 0 0 64px color-mix(in srgb, var(--flash) 60%, transparent);
+}
+
 /* browsers fetch a picture again to use it as a mask, so that waits until it's needed */
 .spilling .spill-shell {
   -webkit-mask: var(--img-console) center / 100% 100% no-repeat;
@@ -421,7 +500,7 @@ html,
   z-index: -1;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 699px) {
   .used {
     position: static;
     gap: 0.75rem;
@@ -1290,8 +1369,9 @@ html,
 }
 
 /* ---------- Beside the console: about and skills ---------- */
-/* where the console comes to rest. It has no height of its own on wide windows: the
-   console floats beside the text for as long as the column goes on. */
+/* where the console comes to rest. It has no height of its own except on phones: the
+   console floats beside the text for as long as the column goes on. The width where this
+   changes, 700px, is also in travel.js and sections.js. */
 .rail {
   pointer-events: none;
 }
@@ -1451,6 +1531,26 @@ html,
 }
 
 @media (max-width: 1024px) {
+  .beside {
+    gap: 2.25rem;
+  }
+
+  .beside .about-facts {
+    gap: var(--space-sm);
+  }
+}
+
+@media (max-width: 768px) {
+  .beside {
+    margin-right: 0;
+  }
+
+  .beside .about-facts {
+    gap: 0;
+  }
+}
+
+@media (max-width: 699px) {
   .beside {
     display: block;
     margin-right: 0;

@@ -2,23 +2,27 @@
 //
 // The console on the page is a picture. Grabbing it swaps in the 3D model that the
 // picture was taken of, seen by the same camera, and swaps the picture back once it
-// has settled facing the front. The model is only downloaded when someone reaches for
-// the console. Until it arrives, and on devices that can't draw it quickly, the
-// picture itself tilts instead.
+// has settled facing the front. The model is downloaded when a mouse first moves, so
+// that it's there for the change of theme as well. Until it arrives, and on
+// devices without one or that can't draw it, the picture itself tilts instead.
 const REST = 0.13; // how far back the picture leans, in radians
 const FRAME = { w: 4.66, h: 2.62, y: 0.1, far: 14 }; // what the picture shows, in model units
-const SPILL = 1.36; // the canvas is this much larger, so a turning corner isn't cut off
+const SPILL = { w: 1.36, h: 1.7 }; // the canvas is this much larger, so a turning corner isn't cut off (.handheld-3d)
 const TURN = Math.PI * 2;
+// How much its parts reflect, facing the front and turned away. Facing the front it looks like
+// the picture, which has no reflection on its screen. Turned away they're kept low, or a lamp
+// sweeping past would light it all up for a moment
+const REFLECT = { glare: [0, 0.08], shellShine: [1, 0.04], shellFront: [1, 0.12], printed: [1, 0.5] };
 
 export function turnable({ handheld, screen, reduced, allowed }) {
   const light = () => document.body.classList.contains("light-theme");
   const yaw = { x: 0, v: 0, to: 0 }, pitch = { x: 0, v: 0, to: 0 };
-  let grab = null, running = false, last = 0;
+  let grab = null, running = false, last = 0, landing = 0;
   let model = null; // the 3D version, once it's ready
-  let loading = null;
+  let loading = null, failed = false;
   let blend = 1; // 0: where the tilted picture was, 1: where the model should be
 
-  const load = () => (loading ??= build(handheld, screen).then((m) => (model = m)).catch(() => {}));
+  const load = () => (loading ??= build(handheld, screen).then((m) => (model = m)).catch(() => (failed = true)));
 
   function frame(now) {
     if (!running) return;
@@ -47,7 +51,7 @@ export function turnable({ handheld, screen, reduced, allowed }) {
         model.dress(light());
         blend = 0;
         handheld.style.transform = "";
-        handheld.classList.add("turning");
+        takeOver();
       }
       blend = Math.min(1, blend + dt * 6);
       const from = lean(yaw.x, 0.5);
@@ -72,9 +76,30 @@ export function turnable({ handheld, screen, reduced, allowed }) {
     if (!handheld.classList.contains("turning")) return;
     model.render(0, 0, 0);
     handheld.classList.remove("turning");
+    // the model fades out over the picture, so that nothing about it seems to change (.landed)
+    handheld.classList.add("landed");
+    landing = setTimeout(() => handheld.classList.remove("landed"), 340);
+  }
+  // the model takes the picture's place
+  function takeOver() {
+    clearTimeout(landing);
+    handheld.classList.remove("landed");
+    handheld.classList.add("turning");
   }
 
-  handheld.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && load());
+  const desktop = matchMedia("(hover: hover) and (pointer: fine)");
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "touch" && !reduced() && !navigator.connection?.saveData) load();
+  }, { once: true, passive: true });
+  // what a change of theme has to wait for, if anything (app.js)
+  handheld.ready = () => {
+    if (failed || !desktop.matches || !allowed() || (model && !running)) return null;
+    return load().then(async () => {
+      while (running) await new Promise(requestAnimationFrame);
+    });
+  };
+  for (const el of [handheld, document.getElementById("theme_btn")]) el?.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && load());
+  document.getElementById("theme_btn")?.addEventListener("focus", () => desktop.matches && !reduced() && load()); // by keyboard
   handheld.addEventListener("pointerdown", (e) => {
     if (e.button || grab || !allowed() || e.target.closest("button")) return;
     load();
@@ -110,6 +135,40 @@ export function turnable({ handheld, screen, reduced, allowed }) {
   handheld.addEventListener("pointerup", letGo);
   handheld.addEventListener("pointercancel", letGo);
 
+  // the console's picture in the other theme, fetched and unpacked for when the model makes way for it
+  const pictures = {};
+  function picture(isLight) {
+    const [, start] = getComputedStyle(document.body).getPropertyValue("--img-console").match(/url\("?(.+)-(?:dark|light)\.webp/) ?? [];
+    const image = (pictures[isLight] ??= Object.assign(new Image(), { src: `${start}-${isLight ? "light" : "dark"}.webp` }));
+    return image.decode().catch(() => {});
+  }
+
+  /* The theme is changing: once round, with its shell changed while its back is turned.
+     Called before the change. Returns what sets it off, or nothing if that's for the picture to do. */
+  handheld.swap = () => {
+    if (!model || model.slow || running || grab || reduced() || !allowed()) return;
+    let shell = light();
+    const next = picture(!shell);
+    running = true;
+    model.dress(shell);
+    model.render(0, 0, 0);
+    takeOver();
+    return () => {
+      const start = performance.now();
+      let frames = 0;
+      requestAnimationFrame(function step(now) {
+        const t = Math.min(Math.max((now - start) / 760, 0), 1);
+        const y = TURN * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+        if (y > TURN / 2 && shell !== light()) model.dress((shell = light()));
+        model.render(y, Math.sin(Math.PI * t) * 0.16, 0);
+        frames++;
+        if (t < 1) return requestAnimationFrame(step);
+        if (frames < 28) model.ease(); // too few to look smooth
+        Promise.race([next, new Promise((go) => setTimeout(go, 3000))]).then(stop);
+      });
+    };
+  };
+
   return {
     // once all the way round; without the 3D version, a wobble
     async spin() {
@@ -134,9 +193,16 @@ export function turnable({ handheld, screen, reduced, allowed }) {
 }
 
 /* ---------- The 3D version ---------- */
+// Making it takes a moment, so that's done bit by bit, and not while the theme is changing
+async function pause() {
+  do await new Promise((next) => setTimeout(next, 16));
+  while (document.documentElement.classList.contains("vt-theme"));
+}
+
 async function build(handheld, screen) {
   const [T, { buildConsole }] = await Promise.all([import("../vendor/three.min.js"), import("../console/model.js")]);
   await document.fonts.load("700 40px Geist").catch(() => {});
+  await pause();
 
   const canvas = Object.assign(document.createElement("canvas"), { className: "handheld-3d" });
   // without a graphics card this throws, and the picture tilts instead
@@ -144,8 +210,8 @@ async function build(handheld, screen) {
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.setClearColor(0, 0);
   const scene = new T.Scene();
-  const fov = 2 * Math.atan((FRAME.h * SPILL) / 2 / FRAME.far) * (180 / Math.PI);
-  const camera = new T.PerspectiveCamera(fov, FRAME.w / FRAME.h, 0.1, 100);
+  const fov = 2 * Math.atan((FRAME.h * SPILL.h) / 2 / FRAME.far) * (180 / Math.PI);
+  const camera = new T.PerspectiveCamera(fov, (FRAME.w * SPILL.w) / (FRAME.h * SPILL.h), 0.1, 100);
   camera.position.set(0, FRAME.y, FRAME.far);
 
   /* the room it reflects, one per theme */
@@ -153,6 +219,9 @@ async function build(handheld, screen) {
     dark: [0x0a1550, [[0xffffff, 9, 7, 2.5, 1, 8, 4], [0x4d88ff, 12, 2, 9, -9, 1, 3], [0xc9d6ff, 5, 1.5, 7, 9, 2, 4], [0x2f5bff, 6, 9, 3, 0, -8, 3], [0xffffff, 3, 5, 4, -4, 4, -9]]],
     light: [0xd6e2ff, [[0xffffff, 9, 7, 2.5, 1, 8, 4], [0xffffff, 3, 2, 9, -9, 1, 3], [0x8fadff, 3, 1.5, 7, 9, 2, 4], [0x5f8aff, 1.6, 9, 3, 0, -8, 3], [0xffffff, 3, 5, 4, -4, 4, -9]]],
   };
+  // the same dark room with its blue lamp turned down, for what's inside the shell: it would flash as it turned past
+  ROOMS.inside = structuredClone(ROOMS.dark);
+  ROOMS.inside[1][1][1] = 3;
   const rooms = {};
   function room(name) {
     if (rooms[name]) return rooms[name];
@@ -175,6 +244,7 @@ async function build(handheld, screen) {
   const face = Object.assign(document.createElement("canvas"), { width: 960, height: 720 });
   const model = buildConsole("landscape", face, renderer.capabilities.getMaxAnisotropy());
   scene.add(model.group);
+  await pause();
 
   /* the cartridge slot: a collar round a dark opening in the top edge */
   const block = (w, h, d, r, y, z) => {
@@ -191,7 +261,6 @@ async function build(handheld, screen) {
   const collar = block(1.42, 0.24, 0.16, 0.08, 1.07, 0.22);
   opening.roughness = 0.7;
   collar.roughness = 0.32;
-  collar.envMapIntensity = 0.7;
 
   // the page's own screen, copied on to the model's
   function copyScreen(isLight) {
@@ -220,8 +289,9 @@ async function build(handheld, screen) {
         g.font = `700 ${size}px Geist, sans-serif`;
         g.letterSpacing = `${-0.04 * size}px`;
         g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillText(el.textContent, x + w / 2, y + h / 2);
+        // exactly where the page has it: the letters' full height in the middle of the line
+        const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = g.measureText(el.textContent);
+        g.fillText(el.textContent, x + w / 2, y + (h + up - down) / 2);
       }
     }
     for (const el of screen.querySelectorAll("svg")) {
@@ -237,7 +307,10 @@ async function build(handheld, screen) {
   }
 
   function theme(isLight) {
-    scene.environment = room(isLight ? "light" : "dark");
+    scene.environment = room(isLight ? "light" : "inside");
+    for (const part in REFLECT) model.reflecting[part].envMap = room(isLight ? "light" : "dark"); // their own, to be turned down
+    model.reflecting.printed.envMap = scene.environment;
+    REFLECT.printed[1] = isLight ? 1 : 0.5; // the light board would turn grey
     sun.intensity = isLight ? 2 : 1.6;
     model.setLight(isLight);
     opening.color.set(isLight ? 0x0a1f6e : 0x02030f);
@@ -246,21 +319,37 @@ async function build(handheld, screen) {
 
   let sharp = Math.min(devicePixelRatio, 2); // lowered if frames come too slowly
   let pace = 16, frames = 0;
+  let size = "";
   const fit = () => {
+    const w = Math.round(handheld.offsetWidth * SPILL.w), h = Math.round(handheld.offsetHeight * SPILL.h);
+    if (size === (size = `${w} ${h} ${sharp}`)) return; // setting it again would empty the canvas
     renderer.setPixelRatio(sharp);
-    renderer.setSize(Math.round(handheld.offsetWidth * SPILL), Math.round(handheld.offsetHeight * SPILL), false);
+    renderer.setSize(w, h, false);
   };
 
-  theme(document.body.classList.contains("light-theme"));
+  // both looks are made ready, so that changing the theme halfway round doesn't hold it up
+  const isLight = document.body.classList.contains("light-theme");
   model.group.rotation.set(REST, 0, 0);
   camera.updateMatrixWorld();
   fit();
-  await renderer.compileAsync(scene, camera);
-  renderer.render(scene, camera); // the slow first one, while the picture is still showing
+  for (const name in ROOMS) {
+    room(name);
+    await pause();
+  }
+  for (const look of [!isLight, isLight]) {
+    theme(look);
+    await renderer.compileAsync(scene, camera);
+    renderer.render(scene, camera); // the slow first one, while the picture is still showing
+    await pause();
+  }
   handheld.append(canvas);
 
   return {
     slow: false,
+    // drawn with fewer pixels, for a computer that can't keep up
+    ease() {
+      sharp = Math.max(0.75, sharp * 0.7);
+    },
     dress(isLight) {
       theme(isLight);
       copyScreen(isLight);
@@ -270,6 +359,11 @@ async function build(handheld, screen) {
     },
     render(y, x, dt) {
       model.group.rotation.set(REST + x, y, 0);
+      const away = Math.cos(y) < 0 ? 1 : Math.min(1, Math.hypot(Math.sin(y), x) * 2.5);
+      for (const part in REFLECT) {
+        const [front, turned] = REFLECT[part];
+        model.reflecting[part].envMapIntensity = front + (turned - front) * away;
+      }
       renderer.render(scene, camera);
       if (!dt || ++frames < 5) return;
       pace += (dt * 1000 - pace) * 0.15;

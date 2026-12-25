@@ -90,7 +90,8 @@
         padding: var(--space-lg) max(var(--gutter), 1.25rem) var(--space-xl);
         text-align: center;
       }
-      .not-found-section .handheld {
+      .stand {
+        position: relative;
         width: min(100%, 46rem, 88svh);
       }
       .not-found-section .handheld-screen strong {
@@ -328,7 +329,7 @@
     <main class="content" id="main" tabindex="-1">
       <section class="not-found-section hidden">
         <!-- switches on as the page opens; it can be turned, and its buttons go home -->
-        <div class="handheld waking" id="handheld" aria-hidden="true">
+        <div class="stand" aria-hidden="true"><div class="handheld waking" id="handheld">
           <div class="handheld-slot"></div>
           <div class="handheld-screen" id="screen">
             <div><strong><span>404</span></strong><span>No cartridge here</span></div>
@@ -338,7 +339,7 @@
             <button class="key-a" tabindex="-1"></button>
             <button class="key-b" tabindex="-1"></button>
           </div>
-        </div>
+        </div></div>
         <h1>Page Not Found</h1>
         <a href="/" class="cta-button">
           Go Back Home

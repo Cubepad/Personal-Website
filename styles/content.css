@@ -216,6 +216,7 @@
 }
 
 .about-statement .word {
+  display: inline-block; /* so each can be moved (burst in app.js) */
   opacity: 0.2;
   transition: opacity var(--dur-slow) var(--ease-out);
 }

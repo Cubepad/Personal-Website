@@ -2,8 +2,8 @@
 // section leaves room for it (a .rail) and it moves from one to the next as the page
 // scrolls. The page itself scrolls normally: only the console's position follows it.
 //
-// Wide windows: it floats across, and stays beside a section that is taller than it.
-// Narrow ones: it would cover the text on the way, so it leaves with the section it
+// Computers and tablets: it floats across, and stays beside a section that is taller than it.
+// Phones: it would cover the text on the way, so it leaves with the section it
 // was in and slides in from the side at the next one.
 const SHAPE = 734 / 1305; // height / width of the console
 const HEADER = 90;
@@ -16,8 +16,9 @@ const ease = (t) => t * t * (3 - 2 * t);
     onArrive(name) is told which section the console is in, onDock(true or false) when it
     has come to rest in the last one, and when it lifts out again. */
 export function travel({ mover, home, rails, inner, reduced, onArrive, onDock }) {
-  const wide = matchMedia("(min-width: 1025px)");
+  const wide = matchMedia("(min-width: 700px)");
   let stops = [], legs = [], names = [], base = null, end = 0, now = null, docked = false, animation = null;
+  let astray = 0, byHand = typeof ScrollTimeline === "undefined";
 
   // position on the page, without the scroll-in scaling of the sections
   const place = (el) => {
@@ -89,7 +90,7 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
     measure();
     animation?.cancel();
     animation = null;
-    if (typeof ScrollTimeline === "undefined") return follow();
+    if (byHand) return follow();
     const at = new Set([0, end]);
     for (const { from, to, a, b } of legs) {
       for (let i = 0; i <= 24; i++) at.add(mix(a, b, i / 24));
@@ -102,7 +103,19 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
     });
   }
 
+  // Not every browser's scroll animations take it to the right place. If this one's keep
+  // it somewhere else, it's moved by hand from then on
+  function check() {
+    const is = new DOMMatrixReadOnly(getComputedStyle(mover).transform), should = new DOMMatrixReadOnly(css(where(scrollY)));
+    astray = Math.hypot(is.e - should.e, is.f - should.f) > 40 ? astray + 1 : 0;
+    if (astray < 4) return;
+    byHand = true;
+    animation.cancel();
+    animation = null;
+  }
+
   function follow() {
+    if (animation && base) check();
     if (!animation && base) mover.style.transform = css(where(scrollY));
     let name = "home";
     for (const [s, n] of names) if (scrollY > s) name = n;

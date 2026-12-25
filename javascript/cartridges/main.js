@@ -267,8 +267,8 @@ async function openHere(cart, from, source) {
   await turner.settle();
   const { top, bottom } = document.querySelector(`.rail-${mode}`)?.getBoundingClientRect() ?? handheld.getBoundingClientRect();
   const visible = handheld.getBoundingClientRect();
-  // on wide windows the console floats, so scrolling wouldn't make any more room
-  const room = source && innerWidth <= 1024 ? headroom() + 8 : 90;
+  // except on phones the console floats, so scrolling wouldn't make any more room
+  const room = source && innerWidth < 700 ? headroom() + 8 : 90;
   if (visible.top < room - 20) await scrollAndWait(top - room);
   else if (visible.bottom > innerHeight) await scrollAndWait(bottom - innerHeight + 20);
   if (source && !reduced()) await lend(cart, source);

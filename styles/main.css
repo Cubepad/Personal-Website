@@ -533,12 +533,54 @@ header {
   animation-timing-function: ease;
 }
 
-/* Theme switch: the new theme grows in a circle from the toggle. app.js animates
-   the clip-path, so the default cross-fade is switched off here. */
+/* Theme switch: the page fades, and the console flips over into its new colour
+   (app.js turns its two sides, so the browser's own fade is off for them) */
 html.vt-theme::view-transition-old(root),
-html.vt-theme::view-transition-new(root) {
+html.vt-theme::view-transition-new(root),
+html.vt-theme::view-transition-old(header),
+html.vt-theme::view-transition-new(header) {
+  /* quick in the middle: there, light and dark writing meet in the same grey and can't be seen */
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.85, 0, 0.15, 1);
+}
+
+/* what fades to its new colour by itself would lag behind the page */
+html.vt-theme *,
+html.vt-theme *::before,
+html.vt-theme *::after {
+  transition: none !important;
+}
+
+/* the new page fades in over the old one: adding the two together can flash */
+html.vt-theme::view-transition-old(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+html.vt-theme::view-transition-new(root) {
+  animation-name: theme-in;
+  mix-blend-mode: normal;
+}
+
+@keyframes theme-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html.vt-theme::view-transition-group(console),
+html.vt-theme::view-transition-group(header),
+html.vt-theme::view-transition-old(console),
+html.vt-theme::view-transition-new(console) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* pictures of the header don't keep its frosted glass (console-theme.css) */
+html.vt-theme::view-transition-group(header) {
+  border-radius: 1.28rem;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 /* Page transitions (home, 404). The page cross-fades in place: the browser's

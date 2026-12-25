@@ -29,7 +29,9 @@
     localStorage.setItem("theme", isLight ? "light" : "dark");
   }
 
-  themeBtn?.addEventListener("click", () => {
+  let waiting = false;
+  themeBtn?.addEventListener("click", async () => {
+    if (waiting) return;
     themeBtn.classList.add("spin"); // newly shown icon spins in (header.css)
     // the header squashes and wobbles like jelly
     if (!motionReduced()) {
@@ -40,26 +42,148 @@
         { duration: 650, easing: "ease-out", composite: "add" }
       );
     }
-    // The new theme grows in a circle from the toggle where View Transitions are
-    // supported (main.css turns off the default cross-fade); otherwise switch instantly
+    // The page fades to the new theme while the console turns over, and lands with its
+    // shell in the new colour. Where View Transitions aren't supported it switches at once
     if (!document.startViewTransition || motionReduced()) return toggleTheme();
-    const b = themeBtn.getBoundingClientRect();
-    const x = b.left + b.width / 2;
-    const y = b.top + b.height / 2;
-    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    // with a mouse it's always the 3D model that turns, so if that's still loading, or
+    // still turning from the last time, it gets a moment
+    const ready = consoleInView() && handheld.ready?.();
+    if (ready) {
+      waiting = true;
+      await Promise.race([ready, new Promise((go) => setTimeout(go, 1500))]);
+      waiting = false;
+    }
+    const names = flipNames();
+    const turn3d = names.has("console") && handheld.swap?.(); // turn.js, once the model is there
     root.classList.add("vt-theme");
+    for (const [name, el] of names) el.style.viewTransitionName = name;
     const t = (themeSwitch = document.startViewTransition(toggleTheme));
+    let sides = [];
     t.ready
-      .then(() =>
-        root.animate(
-          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-          { duration: 650, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: "::view-transition-new(root)" }
-        )
-      )
-      .catch(() => {});
+      .then(() => {
+        if (!names.has("console")) return;
+        sides = turnOver(turn3d);
+        burst();
+      })
+      .catch(() => {})
+      .then(() => turn3d && turn3d());
     // a quick second click starts a new transition; only the latest cleans up
-    t.finished.finally(() => t === themeSwitch && root.classList.remove("vt-theme"));
+    t.finished.finally(() => {
+      for (const side of sides) side.cancel();
+      if (t !== themeSwitch) return;
+      root.classList.remove("vt-theme");
+      for (const el of [handheld, header]) if (el) el.style.viewTransitionName = "";
+    });
   });
+
+  // What moves apart from the page: the console, if it's in view and not being turned
+  // by hand, and the header when the console is passing under it, to stay on top
+  const handheld = $("handheld");
+  function consoleInView() {
+    const b = handheld?.getBoundingClientRect();
+    return !!b && b.bottom > 0 && b.top < innerHeight;
+  }
+  function flipNames() {
+    const names = new Map();
+    for (const el of [handheld, header]) if (el) el.style.viewTransitionName = "";
+    if (!consoleInView() || handheld.matches(".turning, .held") || document.querySelector("dialog[open]")) return names;
+    const b = handheld.getBoundingClientRect();
+    names.set("console", handheld);
+    // it's lifted as it turns, so a little before they touch
+    if (header && b.top - b.height * 0.12 < header.getBoundingClientRect().bottom) names.set("header", header);
+    return names;
+  }
+
+  // It's lifted off the page, turned and set down again. With the 3D model the turning is
+  // left to that; otherwise the picture of the old side turns away, into the shade, until
+  // it's edge-on, and the new one carries on from there
+  function turnOver(turn3d) {
+    const play = (part, frames, options) =>
+      root.animate(frames, { fill: "both", pseudoElement: `::view-transition-${part}(console)`, ...options });
+    const lift = play(
+      "image-pair",
+      [
+        { transform: "none", easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
+        { transform: "translateY(-6%) scale(1.09)", offset: 0.42, easing: "cubic-bezier(0.5, 0, 0.6, 1)" },
+        { transform: "translateY(0.8%) scale(0.98)", offset: 0.8, easing: "ease-out" },
+        { transform: "none" },
+      ],
+      { duration: LANDS / 0.8 }
+    );
+    if (turn3d) return [lift, play("old", { opacity: [0, 0] }, { duration: 1 })];
+    const depth = handheld.offsetWidth * 2.2;
+    const turn = (part, [from, dim], [to, lit], options) =>
+      play(part, { transform: [from, to].map((deg) => `perspective(${depth}px) rotateY(${deg}deg)`), filter: [`brightness(${dim})`, `brightness(${lit})`] }, options);
+    return [
+      lift,
+      turn("old", [0, 1], [90, 0.45], { duration: LANDS * 0.42, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" }),
+      turn("new", [-90, 0.55], [0, 1], { duration: LANDS * 0.62, delay: LANDS * 0.42, easing: "cubic-bezier(0.2, 0.7, 0.3, 1.2)" }),
+    ];
+  }
+  const LANDS = 680; // ms from the click until it's back on the page
+
+  // As its new side comes round, energy bursts out from behind it and runs across the
+  // whole screen. Whatever it reaches is knocked away from the console, lights up and
+  // swings back
+  const HIT = `.deck .cart, .hero-eyebrow, .console-hint, .hero-line, .hero-intro, .hero-button,
+    .subheading > span, .word, .about-facts > div, .skill-note, .skill-group h3, .skill-key,
+    .footer-ask, .message-text, .contact-row, .footer-bottom > *, .not-found-section > :not(.stand)`;
+  const SLOWS = 1.5; // it starts fast and loses speed on the way out
+  const FROM = 0.55; // its size to begin with, hidden behind the console
+  let struck = []; // what the last one set moving
+  function burst() {
+    for (const old of struck) old.cancel();
+    document.querySelectorAll(".burst, .wave").forEach((el) => el.remove());
+    const b = handheld.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    // It keeps the console's shape, so how far out something is is counted in consoles:
+    // at 1 it's on the edge of it, at 2 on the edge of one twice the size
+    const consoles = (dx, dy) => (Math.abs((dx * 2) / b.width) ** 2.6 + Math.abs((dy * 2) / b.height) ** 2.6) ** (1 / 2.6);
+    const reach = consoles(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.12; // past the furthest corner
+    const start = LANDS * 0.3, duration = 620 + Math.max(innerWidth, innerHeight) * 0.26;
+
+    const flash = Object.assign(document.createElement("div"), { className: "burst" });
+    handheld.before(flash);
+    flash.animate(
+      { opacity: [0, 1, 0.75, 0], scale: [0.45, 1, 1.08, 1.15], offset: [0, 0.25, 0.5, 1] },
+      { duration: 1050, delay: start, easing: "cubic-bezier(0.15, 0.7, 0.3, 1)", fill: "both" }
+    ).onfinish = () => flash.remove();
+
+    const wave = Object.assign(document.createElement("div"), { className: "wave" });
+    const front = wave.appendChild(document.createElement("i"));
+    Object.assign(front.style, { left: `${x}px`, top: `${y}px`, width: `${b.width}px`, height: `${b.height}px` });
+    document.body.append(wave);
+    const steps = Array.from({ length: 17 }, (_, i) => i / 16);
+    front.animate(
+      { scale: steps.map((t) => FROM + (reach - FROM) * (1 - (1 - t) ** SLOWS)), opacity: steps.map((t) => Math.min(1, t * 8, (1 - t) * 2.2)) },
+      { duration, delay: start, fill: "both" }
+    ).onfinish = () => wave.remove();
+
+    // all the measuring first, then all the moving
+    const hits = [];
+    for (const el of document.querySelectorAll(HIT)) {
+      const c = el.getBoundingClientRect();
+      if (!c.width || c.bottom < 0 || c.top > innerHeight || c.right < 0 || c.left > innerWidth) continue;
+      const dx = c.left + c.width / 2 - x, dy = c.top + c.height / 2 - y;
+      hits.push([el, dx, dy, Math.hypot(dx, dy) || 1, Math.min(1, Math.max(0, (consoles(dx, dy) - FROM) / (reach - FROM)))]);
+    }
+    struck = hits.map(([el, dx, dy, far, out]) => {
+      const force = 1 - 0.55 * out;
+      const push = (el.matches(".cart") ? 22 : 13) * force;
+      const at = (k) => `${((dx / far) * push * k).toFixed(1)}px ${((dy / far) * push * k).toFixed(1)}px`;
+      const tilt = el.matches(".cart, .skill-key, .hero-button") ? Math.sign(dx) * 5 * force : 0;
+      const lit = el.matches(".cart, .skill-key, .hero-button, .contact-row") ? { filter: "brightness(1.45)" } : { color: "var(--flash)" };
+      return el.animate(
+        [
+          { translate: at(0), rotate: "0deg", easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" },
+          { translate: at(1), rotate: `${tilt}deg`, ...lit, offset: 0.2, easing: "cubic-bezier(0.4, 0, 0.4, 1)" },
+          { translate: at(-0.28), rotate: `${tilt * -0.35}deg`, offset: 0.55, easing: "ease-in-out" },
+          { translate: at(0.08), rotate: "0deg", offset: 0.8, easing: "ease-in-out" },
+          { translate: at(0), rotate: "0deg" },
+        ],
+        { duration: 680, delay: start + duration * (1 - (1 - out) ** (1 / SLOWS)), composite: "add" }
+      );
+    });
+  }
 
   /* ---------- Motion helpers ---------- */
   // Stagger index for the scroll-in cascade (main.css)

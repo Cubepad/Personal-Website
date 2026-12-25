@@ -74,7 +74,7 @@ function skills({ show, make, carts, copy, mover, open, say }) {
      narrow windows the console may be out of sight, so they stand under the skills instead.
      The sentence above the skills has the same links, for keyboards and screen readers. */
   const row = make("ul", { className: "used", ariaHidden: "true" });
-  const narrow = matchMedia("(max-width: 1024px)");
+  const narrow = matchMedia("(max-width: 699px)");
   const standing = (cart) => [...row.children].find((li) => li.cart === cart)?.firstElementChild;
   const go = (cart, from) => open(cart, from, row.classList.contains("open") && standing(cart));
   function line() {

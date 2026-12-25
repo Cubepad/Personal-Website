@@ -32,13 +32,13 @@ const FINISHES = {
     shellBack: 0x0a3fd0, shellFront: 0x1c62f5, seam: 0x2a6cff, board: ["#061445", "#3b7bff", "#c9d6ff"], edge: 0x061445,
     chip: 0x05070f, pale: 0xdfe6ff, battery: 0xaebcf0, side: 0x3b74ff, bezel: 0x04061a, well: 0x050a2c,
     key: 0xe6ebff, key2: 0x0a1140, inkA: 0x1746e6, inkB: 0xdfe6ff, arrow: 0x5f7be0,
-    back: 0.35, front: 0.3, shine: 1.5, glare: 0.35,
+    back: 0.35, front: 0.3,
   },
   light: {
-    shellBack: 0x5f7dff, shellFront: 0x9db0ff, seam: 0xffffff, board: ["#dfe5ff", "#3f6fff", "#1746e6"], edge: 0xc4d1ff,
+    shellBack: 0x3450ff, shellFront: 0x9db0ff, seam: 0xffffff, board: ["#dfe5ff", "#3f6fff", "#1746e6"], edge: 0xc4d1ff,
     chip: 0x1a2766, pale: 0x3f74ff, battery: 0xb9c8fb, side: 0x2459f5, bezel: 0xffffff, well: 0xa3baff,
     key: 0x0050c8, key2: 0xffffff, inkA: 0xffffff, inkB: 0x1746e6, arrow: 0xc3d3ff,
-    back: 0.34, front: 0.24, shine: 0.42, glare: 0.08,
+    back: 0.53, front: 0.24,
   },
 };
 
@@ -181,8 +181,10 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   const clear = { transparent: true, depthWrite: false };
   const shellBack = paint("shellBack", std(F.shellBack, 0.5, 0, { ...clear, side: BackSide }));
   const shellFront = paint("shellFront", std(F.shellFront, 0.18, 0, clear));
-  // reflections only add light: they never make the shell itself less see-through
-  const gloss = { ...clear, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
+  // Reflections only add light: they never make the shell itself less see-through. They're
+  // weaker where it's more see-through, because the picture of it can't hold more there
+  const DstAlphaFactor = 206; // three.js has it, but the cut-down copy here doesn't name it
+  const gloss = { ...clear, blending: CustomBlending, blendSrc: DstAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
   const shellShine = std(0x000000, 0.12, 0, gloss);
   add(chassis, shellShape, shellBack).renderOrder = 1;
   const body = add(chassis, shellShape, shellFront);
@@ -318,7 +320,7 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   body.name = "body";
 
   return {
-    group, layout: L, a, b, dpad, led, screenTexture,
+    group, layout: L, a, b, dpad, led, screenTexture, reflecting: { glare, shellShine, shellFront, printed },
     targets: [...hits, screen, body],
     setLight(isLight) {
       const finish = isLight ? FINISHES.light : FINISHES.dark;
@@ -326,8 +328,6 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
       printed.map = isLight ? art.light : art.dark;
       shellBack.opacity = finish.back;
       shellFront.opacity = finish.front;
-      shellShine.envMapIntensity = finish.shine;
-      glare.envMapIntensity = finish.glare;
     },
     dispose() {
       art.dark.dispose();

@@ -120,6 +120,24 @@ body.electronics.light-theme {
   stop-color: var(--trace);
 }
 
+/* the light that runs along them: see .circuits (cartridges.css), which it comes out of */
+.wires {
+  position: absolute;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wires.ready {
+  opacity: 0.002; /* drawn ahead of time, like the light inside the console */
+  will-change: opacity;
+  -webkit-mask: var(--wires) center / 100% 100% no-repeat;
+  mask: var(--wires) center / 100% 100% no-repeat;
+}
+
 /* ---------- Reflections ----------
    A window reflected in the plastic. It slides across as the page scrolls, the way
    a reflection moves over the console when it turns; hovering tips it further.

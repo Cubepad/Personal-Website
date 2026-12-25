@@ -23,6 +23,7 @@ function route(points, cut) {
 }
 
 let power = null;
+let lit = null; // what the light that runs along them needs (pulse): its lines and the size of the drawing
 
 function draw() {
   const box = main.getBoundingClientRect();
@@ -59,11 +60,15 @@ function draw() {
   else points.push([side, last], [centre, last], [centre, height]);
   const path = route(points, cut);
   // parallel lines from one path: stroked thinner and thinner, trace then board colour
-  let art = "";
+  let art = "", shape = "";
   for (let offset = ((lines - 1) / 2) * pitch; offset >= 0; offset -= pitch) {
     art += `<path class="trace" d="${path}" stroke-width="${offset * 2 + 2}"/>`;
-    if (offset) art += `<path class="gap" d="${path}" stroke-width="${offset * 2 - 2}"/>`;
+    shape += `<path d="${path}" stroke="#fff" stroke-width="${offset * 2 + 2}"/>`;
+    if (!offset) continue;
+    art += `<path class="gap" d="${path}" stroke-width="${offset * 2 - 2}"/>`;
+    shape += `<path d="${path}" stroke="#000" stroke-width="${offset * 2 - 2}"/>`;
   }
+  lit = { shape, width };
 
   const full = Math.round(Math.max(height, points.at(-1)[1] + 40));
   svg.setAttribute("viewBox", `0 0 ${width} ${full}`);
@@ -95,3 +100,38 @@ new ResizeObserver(() => {
 addEventListener("scroll", queue, { passive: true });
 addEventListener("resize", queue);
 document.addEventListener("motionchange", queue);
+
+/* ---------- Light running along them ----------
+   When a cartridge goes in, its light leaves the console and runs on along the traces: a
+   ring grows out of the console, and a mask leaves it only where the traces are. */
+const wires = document.createElement("div");
+wires.className = "wires";
+wires.append(document.createElement("i"));
+svg.after(wires);
+
+// Made ready ahead of time, for the part of the page that's on the screen.
+// from: the element it comes out of
+export function charge(from, colour) {
+  if (!lit) return;
+  const page = main.getBoundingClientRect(), box = from.getBoundingClientRect();
+  const top = Math.max(0, -page.top), height = Math.min(innerHeight, page.height - top);
+  if (height < 1) return;
+  const { shape, width } = lit;
+  const image = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 ${top} ${width} ${height}"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="${top}" width="${width}" height="${height}"><g fill="none">${shape}</g></mask><rect y="${top}" width="${width}" height="${height}" mask="url(#m)"/></svg>`;
+  wires.style.cssText = `top: ${top}px; height: ${height}px`;
+  wires.style.setProperty("--spill", colour);
+  wires.style.setProperty("--wires", `url("data:image/svg+xml,${encodeURIComponent(image)}")`);
+  const x = box.left + box.width / 2 - page.left, y = box.top + box.height * 0.18 - page.top - top;
+  const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) / 0.8; // its front is at 80%
+  Object.assign(wires.firstChild.style, { left: `${x}px`, top: `${y}px`, width: `${reach * 2}px` });
+  wires.start = (box.width * 0.5) / reach / 0.8;
+  wires.classList.add("ready");
+}
+
+export function pulse(delay, colour) {
+  if (!wires.classList.contains("ready")) return;
+  wires.style.setProperty("--spill", colour);
+  const run = 620;
+  wires.firstChild.animate({ scale: [wires.start, 1] }, { duration: run, delay, easing: "cubic-bezier(0.3, 0.3, 0.6, 1)", fill: "both" });
+  wires.animate({ opacity: [0.99, 0.99, 0], offset: [0, 0.5, 1] }, { duration: run * 2, delay }).finished.then(() => wires.classList.remove("ready"), () => {});
+}

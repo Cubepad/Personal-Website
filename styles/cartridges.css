@@ -173,6 +173,15 @@ html,
   display: none;
 }
 
+/* narrow enough to stay clear of a cartridge in the slot */
+@media (max-width: 768px) {
+  .electronics .take-apart.top-key {
+    gap: 0.375rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
 .take-apart path {
   transition: translate 0.35s var(--ease-out);
 }
@@ -533,8 +542,12 @@ html,
 
 /* The light running through its circuits when a cartridge goes in (main.js): it grows out of
    the slot, and a mask leaves it only where the picture has its circuit lines */
-.circuits {
+.circuits,
+.wires {
   --core: rgb(255, 255, 255);
+}
+
+.circuits {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -543,7 +556,7 @@ html,
 }
 
 /* white wouldn't show on the light board */
-.light-theme .circuits {
+.light-theme :is(.circuits, .wires) {
   --core: color-mix(in srgb, var(--spill) 72%, rgb(8, 16, 90));
 }
 
@@ -554,15 +567,18 @@ html,
   mask: url("/images/cartridges/circuits.webp") center / 100% 100% no-repeat;
 }
 
-.spilling .circuits i {
+:is(.spilling .circuits, .wires.ready) i {
   will-change: scale;
 }
 
 .circuits i {
-  position: absolute;
   top: 18%;
   left: 50%;
   width: 126%;
+}
+
+:is(.circuits, .wires) i {
+  position: absolute;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;

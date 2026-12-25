@@ -27,7 +27,11 @@ export function turnable({ handheld, screen, reduced, allowed, onApart }) {
   let apart = null; // while it isn't in one piece: { open, t, move }
   let blend = 1; // 0: where the tilted picture was, 1: where the model should be
 
-  const load = () => (loading ??= build(handheld, screen).then((m) => (model = m)).catch(() => (failed = true)));
+  const load = () => (loading ??= build(handheld, screen).then((m) => {
+    model = m;
+    // while it's apart and at rest, nothing else would draw it again
+    m.onRepaint(() => apart && !running && m.render(yaw.x, pitch.x, 0));
+  }).catch(() => (failed = true)));
 
   function frame(now) {
     if (!running) return;
@@ -373,7 +377,10 @@ async function build(handheld, screen) {
   collar.roughness = 0.32;
 
   // the page's own screen, copied on to the model's
+  let repainted = () => {}; // told when something on it has only now been drawn
   function copyScreen(isLight) {
+    // at its full size, not as it's still coming in
+    for (const a of screen.firstElementChild?.getAnimations() ?? []) a.finish();
     const g = face.getContext("2d"), k = face.width / screen.clientWidth, H = face.height;
     const fade = g.createLinearGradient(150, 0, 700, H);
     fade.addColorStop(0, isLight ? "rgb(248,250,255)" : "rgb(20,32,88)");
@@ -385,6 +392,10 @@ async function build(handheld, screen) {
       const b = el.getBoundingClientRect();
       const [x, y, w, h] = [b.left - box.left, b.top - box.top, b.width, b.height].map((n) => n * flat * k);
       if (el.tagName === "IMG") {
+        if (!el.complete) {
+          el.decode().then(() => el.isConnected && (copyScreen(document.body.classList.contains("light-theme")), repainted()), () => {});
+          continue;
+        }
         if (!el.naturalWidth) continue;
         g.save();
         g.beginPath();
@@ -411,7 +422,12 @@ async function build(handheld, screen) {
       copy.setAttribute("height", h);
       copy.setAttribute("color", getComputedStyle(el).color);
       picture.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
-      picture.decode().then(() => (g.drawImage(picture, x, y, w, h), (model.screenTexture.needsUpdate = true)), () => {});
+      picture.decode().then(() => {
+        if (!el.isConnected) return; // something else is on it by now
+        g.drawImage(picture, x, y, w, h);
+        model.screenTexture.needsUpdate = true;
+        repainted();
+      }, () => {});
     }
     model.screenTexture.needsUpdate = true;
   }
@@ -456,6 +472,9 @@ async function build(handheld, screen) {
 
   let spread = 0;
   return {
+    onRepaint(tell) {
+      repainted = tell;
+    },
     slow: false,
     spread(t) {
       model.spread((spread = t));

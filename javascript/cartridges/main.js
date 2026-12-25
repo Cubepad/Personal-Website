@@ -6,6 +6,7 @@
 import { createSections, icon } from "./sections.js";
 import { travel } from "./travel.js";
 import { turnable } from "./turn.js";
+import { charge, pulse } from "../console/traces.js";
 
 /* ---------- Projects ----------
    A new project needs nothing here. These are optional extras, by title: a logo for
@@ -157,10 +158,12 @@ function spill(cart) {
 // Resolves as it gets there.
 const circuits = make("div", { className: "circuits" }, make("i"));
 handheld.querySelector(".spill-shell").after(circuits);
+const prime = (cart) => reduced() || charge(handheld, cart?.palette?.glow ?? "var(--slot-glow)");
 async function energize() {
   if (reduced()) return;
   const RUN = 400;
   circuits.animate({ opacity: [0.99, 0.99, 0], offset: [0, 0.5, 1] }, { duration: RUN * 2 });
+  pulse(RUN * 0.72, handheld.parentElement.style.getPropertyValue("--spill")); // out of the console and on along the page's traces
   circuits.firstChild.animate({ scale: [0.12, 1] }, { duration: RUN, easing: "cubic-bezier(0.35, 0.2, 0.6, 1)", fill: "forwards" });
   await wait(RUN * 0.85);
   screen.animate({ opacity: [0, 0.95, 0], offset: [0, 0.2, 1] }, { duration: 520, easing: "ease-out", pseudoElement: "::after" });
@@ -209,6 +212,7 @@ async function putTogether() {
   if (matchMedia("(pointer: coarse)").matches) navigator.vibrate?.(12);
   handheld.parentElement.style.setProperty("--spill", "var(--slot-glow)");
   handheld.classList.add("spilling");
+  prime();
   const frames = [1, 0.985, 1].map((s) => ({ transform: `scale(${s})` }));
   handheld.animate(frames, { duration: 260, easing: "ease-out", composite: "add" });
   await energize();
@@ -252,6 +256,7 @@ async function plug(cart, { push = true } = {}) {
   handheld.classList.remove("ready", "calling");
   cart.el.classList.add("away");
   await Promise.all([turner.settle(), backHome()]);
+  prime(cart);
   layer(cart, 5); // in front of everything on the way there
   const above = slotPlace(cart), seated = slotPlace(cart, true);
   const { at } = cart;
@@ -322,6 +327,7 @@ async function openHere(cart, from, source) {
   const room = source && innerWidth < 700 ? headroom() + 8 : 90;
   if (visible.top < room - 20) await scrollAndWait(top - room);
   else if (visible.bottom > innerHeight) await scrollAndWait(bottom - innerHeight + 20);
+  prime(cart);
   if (source && !reduced()) await lend(cart, source);
   await start(cart, true);
 }

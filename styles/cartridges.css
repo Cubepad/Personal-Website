@@ -141,6 +141,19 @@ html,
   z-index: 2;
 }
 
+/* how far the console can go, set by travel.js. It takes up no more room than the console */
+.console-stage:has(> .track) {
+  display: flow-root;
+}
+
+.track {
+  pointer-events: none;
+}
+
+.track > .mover {
+  pointer-events: auto;
+}
+
 /* the key that takes the console apart: above its round end, clear of the slot */
 .electronics .take-apart.top-key {
   position: absolute;

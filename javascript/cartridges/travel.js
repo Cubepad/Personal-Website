@@ -3,6 +3,9 @@
 // scrolls. The page itself scrolls normally: only the console's position follows it.
 //
 // Computers and tablets: it floats across, and stays beside a section that is taller than it.
+// The browser holds it in place on the screen while the page scrolls (position: sticky, in a
+// .track as long as the way it goes), so it can't shake. What's left to do here is to move it
+// sideways and change its size.
 // Phones: it would cover the text on the way, so it leaves with the section it
 // was in and slides in from the side at the next one.
 const SHAPE = 734 / 1305; // height / width of the console
@@ -18,6 +21,8 @@ const ease = (t) => t * t * (3 - 2 * t);
 export function travel({ mover, home, rails, inner, reduced, onArrive, onDock }) {
   const wide = matchMedia("(min-width: 700px)");
   let stops = [], legs = [], names = [], base = null, end = 0, now = null, docked = false, animation = null;
+  let vh = 0, hold = 0, last = 0; // the window's height, where it's held in it, and where on the page that ends
+  const track = mover.parentElement;
   let astray = 0, byHand = typeof ScrollTimeline === "undefined";
 
   // position on the page, without the scroll-in scaling of the sections
@@ -28,7 +33,7 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
   };
 
   function measure() {
-    const vh = innerHeight;
+    vh = innerHeight;
     end = Math.max(1, document.documentElement.scrollHeight - vh);
     const at = place(home);
     base = { x: at.x + (at.w - mover.offsetWidth) / 2, y: at.y, w: mover.offsetWidth };
@@ -44,8 +49,8 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
       const from = stops[i - 1], to = stops[i];
       let a, b;
       if (wide.matches) {
-        a = i === 1 ? Math.max(0, from.y - HEADER - 60) : from.y + from.room - level(from, vh);
-        b = Math.min(end, to.y - level(to, vh));
+        a = Math.max(0, from.y + from.room - level(from));
+        b = Math.min(end, to.y - level(to));
         a = Math.max(0, Math.min(a, b - 260));
         names.push([(a + b) / 2, to.name]);
       } else {
@@ -61,9 +66,22 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
     }
   }
   // how far down the window it floats while beside a section
-  const level = (stop, vh) => Math.max(HEADER, (vh - stop.h) / 2);
+  const level = (stop) => Math.max(HEADER, (vh - stop.h) / 2);
 
-  const rest = (stop, s) => ({ x: stop.x, y: stop.room ? clamp(s + level(stop, innerHeight), stop.y, stop.y + stop.room) : stop.y, w: stop.w, r: 0 });
+  // Holds it at the same height as it floats at, from the hero to the last place on its way
+  function anchor() {
+    const h = base.w * SHAPE, to = stops.at(-1), floats = wide.matches && stops.length > 1;
+    hold = Math.min(level(stops[0]), base.y);
+    last = floats ? Math.max(base.y, to.y + (to.h - h) / 2) : base.y;
+    track.style.height = floats ? `${last - base.y + h}px` : "";
+    track.style.marginBottom = floats ? `${base.y - last}px` : "";
+    mover.style.position = floats ? "sticky" : "";
+    mover.style.top = floats ? `${hold}px` : "";
+  }
+  // where on the page that leaves it
+  const held = (s) => clamp(s + hold, base.y, last);
+
+  const rest = (stop, s) => ({ x: stop.x, y: stop.room ? clamp(s + level(stop), stop.y, stop.y + stop.room) : stop.y, w: stop.w, r: 0 });
   function where(s) {
     let at = stops[0];
     for (const { from, to, a, b } of legs) {
@@ -72,22 +90,25 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
         const p = rest(from, s), q = rest(to, s), t = (s - a) / (b - a);
         if (reduced()) return wide.matches && t < 0.5 ? p : q;
         if (!wide.matches) return { ...q, x: q.x + (1 - t) ** 2 * q.w * 0.75, r: (1 - t) ** 2 * 9 };
-        // sideways first, so it's out of the way of what's in the middle of the page
-        const e = ease(t), side = ease(Math.min(1, t * 1.7));
-        return { x: mix(p.x, q.x, side), y: mix(p.y, q.y, e), w: mix(p.w, q.w, side), r: Math.sin(Math.PI * t) * (q.x + q.w / 2 > p.x + p.w / 2 ? 5 : -5) };
+        // sideways first, so it's out of the way of what's in the middle of the page. On the
+        // screen its middle goes straight from one height to the other
+        const e = ease(t), side = ease(Math.min(1, t * 1.7)), w = mix(p.w, q.w, side);
+        const middle = (stop, s) => rest(stop, s).y + stop.h / 2 - s;
+        return { x: mix(p.x, q.x, side), y: s + mix(middle(from, a), middle(to, b), e) - (w * SHAPE) / 2, w, r: Math.sin(Math.PI * t) * (q.x + q.w / 2 > p.x + p.w / 2 ? 5 : -5) };
       }
       at = to;
     }
     return rest(at, s);
   }
   // from its middle, so that leaning and shrinking don't shift it
-  const css = ({ x, y, w, r }) => `translate(${(x + w / 2 - base.x - base.w / 2).toFixed(1)}px, ${(y - base.y + ((w - base.w) * SHAPE) / 2).toFixed(1)}px) scale(${(w / base.w).toFixed(4)}) rotate(${r.toFixed(2)}deg)`;
+  const css = ({ x, y, w, r }, s) => `translate(${(x + w / 2 - base.x - base.w / 2).toFixed(1)}px, ${(y - held(s) + ((w - base.w) * SHAPE) / 2).toFixed(1)}px) scale(${(w / base.w).toFixed(4)}) rotate(${r.toFixed(2)}deg)`;
 
   /* The whole route is worked out once and handed to the browser as an animation driven
      by scrolling, so it keeps up even while the page is busy. Browsers without those
      get the same route, moved by hand. */
   function lay() {
     measure();
+    anchor();
     animation?.cancel();
     animation = null;
     if (byHand) return follow();
@@ -95,10 +116,11 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
     for (const { from, to, a, b } of legs) {
       for (let i = 0; i <= 24; i++) at.add(mix(a, b, i / 24));
       at.add(a + 0.01);
-      for (const s of [from, to]) if (s.room) for (const y of [s.y, s.y + s.room]) at.add(y - level(s, innerHeight));
+      for (const s of [from, to]) if (s.room) for (const y of [s.y, s.y + s.room]) at.add(y - level(s));
     }
+    for (const y of [base.y, last]) at.add(y - hold);
     const points = [...at].filter((s) => s >= 0 && s <= end).sort((a, b) => a - b);
-    animation = mover.animate(points.map((s) => ({ offset: s / end, transform: css(where(s)) })), {
+    animation = mover.animate(points.map((s) => ({ offset: s / end, transform: css(where(s), s) })), {
       timeline: new ScrollTimeline({ source: document.documentElement }), rangeStart: "0px", rangeEnd: `${end}px`, fill: "both",
     });
   }
@@ -106,7 +128,7 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
   // Not every browser's scroll animations take it to the right place. If this one's keep
   // it somewhere else, it's moved by hand from then on
   function check() {
-    const is = new DOMMatrixReadOnly(getComputedStyle(mover).transform), should = new DOMMatrixReadOnly(css(where(scrollY)));
+    const is = new DOMMatrixReadOnly(getComputedStyle(mover).transform), should = new DOMMatrixReadOnly(css(where(scrollY), scrollY));
     astray = Math.hypot(is.e - should.e, is.f - should.f) > 40 ? astray + 1 : 0;
     if (astray < 4) return;
     byHand = true;
@@ -116,12 +138,12 @@ export function travel({ mover, home, rails, inner, reduced, onArrive, onDock })
 
   function follow() {
     if (animation && base) check();
-    if (!animation && base) mover.style.transform = css(where(scrollY));
+    if (!animation && base) mover.style.transform = css(where(scrollY), scrollY);
     let name = "home";
     for (const [s, n] of names) if (scrollY > s) name = n;
     if (name !== now) onArrive((now = name));
     // it has to leave by a little more than it takes to arrive, so it can't flicker
-    const last = legs.at(-1), down = !!last && scrollY > last.b - (docked ? 60 : 3);
+    const leg = legs.at(-1), down = !!leg && scrollY > leg.b - (docked ? 60 : 3);
     if (down !== docked) onDock((docked = down));
   }
 

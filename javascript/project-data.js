@@ -1,4 +1,5 @@
-// SOFTWARE PROJECTS — shown as cards with a "Visit Site" link.
+// Each project becomes a cartridge on the home page (cartridges/main.js).
+// SOFTWARE PROJECTS
 // Leave `url` out (or null) for projects with no public link.
 const softwareProjects = [
   {
@@ -43,13 +44,13 @@ const softwareProjects = [
   }
 ];
 
-// HARDWARE PROJECTS — shown as cards that open a modal with an image gallery.
-// `images[0]` is used as the card thumbnail; all of `images` are shown in the gallery.
+// HARDWARE PROJECTS — cartridges in the other colour.
+// `images[0]` is used on the cartridge; all of `images` are shown on its page.
 // Add `hidden: true` to keep a project here without showing it. While every project
-// is hidden, the section shows a "Coming soon" card instead.
+// is hidden, a single "Coming soon" cartridge stands in for them.
 const hardwareProjects = {
   "arduino-1": {
-    hidden: true, // placeholder; remove this line to show the card
+    hidden: true, // placeholder; remove this line to show it
     title: "Mini Game Console",
     description: "A small game console powered by an esp32-s3 mini and a 2 inch display to play simple games in a portable way.",
     tech: ["ESP32-S3", "C++"],

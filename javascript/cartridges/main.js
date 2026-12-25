@@ -20,24 +20,13 @@ const EXTRAS = {
 };
 const projects = [...softwareProjects];
 
-// Try it: cartridges.html?sixth adds this one entry, and nothing else
-if (new URLSearchParams(location.search).has("sixth")) {
-  projects.push({
-    title: "Project six",
-    description: "A made-up project, to show that one new entry is all a cartridge needs.",
-    image: "/images/cubepad2.webp",
-    imageAlt: "Placeholder screenshot",
-    tech: ["Your", "Tech", "Here"],
-  });
-}
-
 // Hardware projects (also in project-data.js) get a cartridge in the other colour.
 // Until there is one to show, a single cartridge says they're on the way.
 const hardware = Object.values(hardwareProjects).filter((p) => !p.hidden);
 for (const p of hardware) projects.push({ ...p, image: p.images[0], hardware: true });
 if (!hardware.length) projects.push({ title: "Hardware", heading: "Coming soon", hardware: true, soon: true });
-// the plug drawing and the wording of the "Coming soon" card (project.js)
-const soon = new DOMParser().parseFromString(comingSoonCard, "text/html");
+// the plug drawing and the wording of "Coming soon" (project.js)
+const soon = new DOMParser().parseFromString(comingSoon, "text/html");
 const plugArt = () => document.importNode(soon.querySelector("svg"), true);
 
 const $ = (id) => document.getElementById(id);

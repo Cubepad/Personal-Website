@@ -167,8 +167,7 @@
 /* ---------- Section headings ---------- */
 .about-me .subheading,
 .projects .subheading,
-.skills .subheading,
-.services .subheading {
+.skills .subheading {
   text-align: center;
   font-size: 2.5rem;
   letter-spacing: -0.03em;
@@ -184,7 +183,6 @@
   display: inline-block;
 }
 
-.services,
 .projects {
   display: flex;
   flex-direction: column;
@@ -195,8 +193,7 @@
 /* every section gets the same breathing room */
 .about-me,
 .skills,
-.projects,
-.services {
+.projects {
   padding: var(--space-section) 0;
 }
 
@@ -303,8 +300,7 @@
 @media (min-width: 1025px) {
   .about-me .subheading,
   .projects .subheading,
-  .skills .subheading,
-  .services .subheading {
+  .skills .subheading {
     font-size: 3.5rem;
   }
 }
@@ -312,8 +308,7 @@
 @media (min-width: 1921px) {
   .about-me .subheading,
   .projects .subheading,
-  .skills .subheading,
-  .services .subheading {
+  .skills .subheading {
     font-size: 4rem;
   }
 

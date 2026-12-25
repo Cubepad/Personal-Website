@@ -72,18 +72,22 @@
     <link rel="stylesheet" href="styles/footer.css" />
     <link rel="stylesheet" href="styles/content.css" />
     <link rel="stylesheet" href="styles/font.css" />
-    <link rel="stylesheet" href="styles/projects.css" />
     <link rel="stylesheet" href="styles/skills.css" />
-    <link rel="stylesheet" href="styles/services.css" />
+    <link rel="stylesheet" href="styles/console.css" />
+    <link rel="stylesheet" href="styles/cartridges.css" />
+    <link rel="stylesheet" href="styles/console-theme.css" />
     <!-- blocking="render": the page is first drawn only after these have run,
-         so the project cards are already in place and a page transition can
+         so the cartridges are already in place and a page transition can
          pick up where the previous page left off -->
     <script defer blocking="render" src="javascript/app.js"></script>
     <script src="javascript/theme-favicon.js"></script>
     <script defer blocking="render" src="javascript/project-data.js"></script>
     <script defer blocking="render" src="javascript/project.js"></script>
+    <!-- the cartridges are built from project-data.js, before the page is first drawn -->
+    <script type="module" blocking="render" src="/javascript/cartridges/main.js"></script>
+    <script type="module" src="/javascript/console/traces.js"></script>
   </head>
-  <body>
+  <body class="electronics">
     <script>
       // Apply the saved theme and motion setting before first paint so nothing flashes.
       // ("loading" keeps the jump to a #section instant; app.js removes it after load)
@@ -92,7 +96,7 @@
         const saved = localStorage.getItem("theme");
         const light = saved ? saved === "light" : !matchMedia("(prefers-color-scheme: dark)").matches;
         document.body.classList.toggle("light-theme", light);
-        document.getElementById("theme-color-meta")?.setAttribute("content", light ? "rgb(195, 202, 236)" : "rgb(8, 8, 16)");
+        document.getElementById("theme-color-meta")?.setAttribute("content", light ? "rgb(221, 228, 252)" : "rgb(4, 8, 32)");
         // the footer's "Reduce motion" switch, or the device setting until it's used
         const motion = localStorage.getItem("motion");
         const reduce = motion ? motion === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -102,7 +106,7 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="header">
       <div class="left-section">
-        <a href="/">
+        <a href="#home">
           <div class="logo-container">
             <img
               class="logo theme-image light-only"
@@ -164,54 +168,6 @@
               <path d="M9.7 17l4.6 0" />
             </svg>
             Skills
-          </a>
-          <a href="#projects">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="icon icon-tabler icons-tabler-outline icon-tabler-folders"
-            >
-              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-              <path
-                d="M9 3h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"
-              />
-              <path
-                d="M17 16v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2h2"
-              />
-            </svg>
-            Projects
-          </a>
-          <a href="#services">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="icon icon-tabler icons-tabler-outline icon-tabler-heart-handshake"
-            >
-              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-              <path
-                d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
-              />
-              <path
-                d="M12 6l-3.293 3.293a1 1 0 0 0 0 1.414l.543 .543c.69 .69 1.81 .69 2.5 0l1 -1a3.182 3.182 0 0 1 4.5 0l2.25 2.25"
-              />
-              <path d="M12.5 15.5l2 2" />
-              <path d="M15 13l2 2" />
-            </svg>
-            Services
           </a>
           <a href="#contact">
             <svg
@@ -324,31 +280,89 @@
       </div>
     </header>
 
-    <main class="content" id="main" tabindex="-1">
-      <section id="home" class="hero-section">
-        <div class="hero-glow" aria-hidden="true">
-          <span></span>
-          <span></span>
-          <span></span>
+    <!-- what a cartridge opens: the console's screen, grown to fill the window -->
+    <dialog class="world" id="world" aria-labelledby="world-title">
+      <div class="world-glass" id="world-glass"><div class="world-air" id="world-air"></div></div>
+      <!-- the next cartridge, seen beside the page while it's being swiped away -->
+      <div class="peek" id="peek" aria-hidden="true"></div>
+      <div class="world-page" id="world-page">
+        <div class="world-bar">
+          <button class="world-key" id="eject">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4.5 20 14H4zM5 17h14v3H5z" /></svg>
+            Eject
+          </button>
+          <div class="world-steps">
+            <button class="world-key" id="world-prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg></button>
+            <p id="world-count"></p>
+            <button class="world-key" id="world-next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg></button>
+          </div>
         </div>
+        <div class="world-body">
+          <h2 id="world-title" tabindex="-1"></h2>
+          <div class="world-picture" id="world-picture"></div>
+          <p class="world-text" id="world-text"></p>
+          <div class="world-side">
+            <div class="world-actions">
+              <a class="world-key main" id="world-link" target="_blank" rel="noopener"></a>
+              <button class="world-key" id="world-play">Play</button>
+            </div>
+            <ul class="world-tech" id="world-tech" role="list" aria-label="Made with"></ul>
+          </div>
+        </div>
+        <section class="world-more" aria-labelledby="world-more-title">
+          <h3 id="world-more-title">Swap cartridge</h3>
+          <ul class="world-shelf" id="world-shelf" role="list"></ul>
+        </section>
+      </div>
+    </dialog>
 
-        <p class="hero-eyebrow">Web developer &middot; Hardware tinkerer &middot; Maker</p>
-
-        <h1 class="hero-title" translate="no">
+    <main class="content" id="main" tabindex="-1">
+      <section class="hero-section console-hero cartridge-hero" id="home">
+        <div class="hero-glow" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="console-top">
+          <p class="hero-eyebrow">Web Developer · Hardware Tinkerer · Maker</p>
+          <p class="console-hint">
+            <span class="for-mouse">Drag a cartridge into the slot, or just click one.</span>
+            <span class="for-touch">Tap a cartridge to plug it in.</span>
+          </p>
+        </div>
+        <div class="deck" id="deck">
+          <!-- filled from project-data.js -->
+          <ul class="shelf" id="shelf-left" role="list" aria-label="Project cartridges"></ul>
+          <!-- the console is a picture; its screen and keys are laid over it (javascript/cartridges/main.js) -->
+          <div class="console-stage" id="console-stage">
+            <div class="mover" id="mover"><div class="spill"></div><div class="handheld" id="handheld">
+              <div class="spill-shell"></div>
+              <div class="handheld-slot" id="slot"></div>
+              <div class="handheld-screen" id="screen" aria-hidden="true"></div>
+              <!-- extras for the mouse and thumb: the cartridges themselves do all of this -->
+              <div class="handheld-keys" aria-hidden="true">
+                <button class="key-pad" tabindex="-1" data-key="pad"></button>
+                <button class="key-a" tabindex="-1" data-key="a"></button>
+                <button class="key-b" tabindex="-1" data-key="b"></button>
+              </div>
+            </div></div>
+          </div>
+          <ul class="shelf" id="shelf-right" role="list" aria-label="More project cartridges"></ul>
+        </div>
+        <p class="visually-hidden" id="console-status" aria-live="polite"></p>
+        <h1 class="hero-title">
           <span class="hero-line"><span>David</span></span>
           <span class="hero-line"><span>Olaniyan</span></span>
         </h1>
-
         <div class="hero-footer">
           <p class="hero-intro">
-            I build fast, responsive websites and apps, and the custom hardware
-            that sits beside them.
+            I build fast, responsive websites and apps, and the custom hardware that sits beside them.
           </p>
-          <a href="#contact" class="hero-button">Contact Now</a>
+          <a class="hero-button" href="#contact">Contact Now</a>
         </div>
       </section>
       <section id="about-me" class="about-me hidden">
         <h2 class="subheading"><span>About Me</span></h2>
+        <section class="beside">
+          <!-- .rail: room for the console, which travels here from the hero (javascript/cartridges/travel.js) -->
+          <div class="rail rail-about" aria-hidden="true"></div>
+          <div class="beside-text">
         <p class="about-statement">
           Hi, I’m a developer and hardware tinkerer based in Canada. For me,
           creating isn’t limited to the browser. Beyond building fast,
@@ -370,473 +384,103 @@
             <dd>Canada</dd>
           </div>
         </dl>
-      </section>
-      <section id="skills" class="skills hidden">
-        <h2 class="subheading"><span>Skills</span></h2>
-        <div class="skills-grid" translate="no">
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-html5"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z" />
-                <path
-                  d="M15.5 8h-7l.5 4h6l-.5 3.5l-2.5 .75l-2.5 -.75l-.1 -.5"
-                />
-              </svg>
-            </div>
-            <p>HTML</p>
+        <section class="skill-groups" id="skills" aria-label="Skills" translate="no">
+          <div class="rail rail-skills" aria-hidden="true"></div>
+          <p class="skill-note" id="skill-note" aria-live="polite">Press a skill to see where I’ve used it.</p>
+          <section class="skill-group">
+            <h3>Software</h3>
+            <ul class="skills-grid" role="list">
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z" /><path d="M15.5 8h-7l.5 4h6l-.5 3.5l-2.5 .75l-2.5 -.75l-.1 -.5" /></svg></span>
+                HTML</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z" /><path d="M8.5 8h7l-4.5 4h4l-.5 3.5l-2.5 .75l-2.5 -.75l-.1 -.5" /></svg></span>
+                CSS</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z" /><path d="M7.5 8h3v8l-2 -1" /><path d="M16.5 8h-2.5a.5 .5 0 0 0 -.5 .5v3a.5 .5 0 0 0 .5 .5h1.423a.5 .5 0 0 1 .495 .57l-.418 2.93l-2 .5" /></svg></span>
+                JavaScript</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 17.5c.32 .32 .754 .5 1.207 .5h.543c.69 0 1.25 -.56 1.25 -1.25v-.25a1.5 1.5 0 0 0 -1.5 -1.5a1.5 1.5 0 0 1 -1.5 -1.5v-.25c0 -.69 .56 -1.25 1.25 -1.25h.543c.453 0 .887 .18 1.207 .5" /><path d="M9 12h4" /><path d="M11 12v6" /><path d="M21 19v-14a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2 -2z" /></svg></span>
+                TypeScript</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.306 8.711c-2.602 .723 -4.306 1.926 -4.306 3.289c0 2.21 4.477 4 10 4c.773 0 1.526 -.035 2.248 -.102" /><path d="M17.692 15.289c2.603 -.722 4.308 -1.926 4.308 -3.289c0 -2.21 -4.477 -4 -10 -4c-.773 0 -1.526 .035 -2.25 .102" /><path d="M6.305 15.287c-.676 2.615 -.485 4.693 .695 5.373c1.913 1.105 5.703 -1.877 8.464 -6.66c.387 -.67 .733 -1.339 1.036 -2" /><path d="M17.694 8.716c.677 -2.616 .487 -4.696 -.694 -5.376c-1.913 -1.105 -5.703 1.877 -8.464 6.66c-.387 .67 -.733 1.34 -1.037 2" /><path d="M12 5.424c-1.925 -1.892 -3.82 -2.766 -5 -2.084c-1.913 1.104 -1.226 5.877 1.536 10.66c.386 .67 .793 1.304 1.212 1.896" /><path d="M12 18.574c1.926 1.893 3.821 2.768 5 2.086c1.913 -1.104 1.226 -5.877 -1.536 -10.66c-.375 -.65 -.78 -1.283 -1.212 -1.897" /><path d="M11.5 12.866a1 1 0 1 0 1 -1.732a1 1 0 0 0 -1 1.732z" /></svg></span>
+                React</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.357 9c-2.637 .68 -4.357 1.845 -4.357 3.175c0 2.107 4.405 3.825 9.85 3.825c.74 0 1.26 -.039 1.95 -.097" /><path d="M9.837 15.9c-.413 -.596 -.806 -1.133 -1.18 -1.8c-2.751 -4.9 -3.488 -9.77 -1.63 -10.873c1.15 -.697 3.047 .253 4.974 2.254" /><path d="M6.429 15.387c-.702 2.688 -.56 4.716 .56 5.395c1.783 1.08 5.387 -1.958 8.043 -6.804c.36 -.67 .683 -1.329 .968 -1.978" /><path d="M12 18.52c1.928 2 3.817 2.95 4.978 2.253c1.85 -1.102 1.121 -5.972 -1.633 -10.873c-.384 -.677 -.777 -1.204 -1.18 -1.8" /><path d="M17.66 15c2.612 -.687 4.34 -1.85 4.34 -3.176c0 -2.11 -4.408 -3.824 -9.845 -3.824c-.747 0 -1.266 .029 -1.955 .087" /><path d="M8 12c.285 -.66 .607 -1.308 .968 -1.978c2.647 -4.844 6.253 -7.89 8.046 -6.801c1.11 .679 1.262 2.706 .56 5.393" /><path d="M12.26 12.015h-.01c-.01 .13 -.12 .24 -.26 .24a.263 .263 0 0 1 -.25 -.26c0 -.14 .11 -.25 .24 -.25h-.01c.13 -.01 .25 .11 .25 .24" /></svg></span>
+                React Native</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20h-16v-16h16" /><path d="M4 20l16 -16" /><path d="M4 12l8 -8" /><path d="M12 12l8 8" /></svg></span>
+                Kotlin</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="letters">C#</span></button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9h-7a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h3" /><path d="M12 15h7a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-3" /><path d="M8 9v-4a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-4a2 2 0 0 0 -2 2v5a2 2 0 0 0 2 2h4a2 2 0 0 0 2 -2v-4" /><path d="M11 6l0 .01" /><path d="M13 18l0 .01" /></svg></span>
+                Python</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M6 3m0 3a3 3 0 0 1 3 -3h6a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-6a3 3 0 0 1 -3 -3z" /><path d="M9 9a3 3 0 0 0 0 6h3m-3 0a3 3 0 1 0 3 3v-15" /></svg></span>
+                Figma</button></li>
+            </ul>
+          </section>
+          <section class="skill-group hardware">
+            <h3>Hardware</h3>
+            <ul class="skills-grid" role="list">
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="letters">C++</span></button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" /><path d="M9 9h6v6h-6z" /><path d="M3 10h2" /><path d="M3 14h2" /><path d="M10 3v2" /><path d="M14 3v2" /><path d="M21 10h-2" /><path d="M21 14h-2" /><path d="M14 21v-2" /><path d="M10 21v-2" /></svg></span>
+                Arduino</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h2l2 -5l3 10l3 -10l3 10l3 -10l1.5 5h2.5" /></svg></span>
+                Circuit Design</button></li>
+              <li><button class="skill-key" type="button" aria-pressed="false"><span class="skill-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z" /></svg></span>
+                Soldering</button></li>
+            </ul>
+          </section>
+        </section>
           </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-css3"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z" />
-                <path
-                  d="M8.5 8h7l-4.5 4h4l-.5 3.5l-2.5 .75l-2.5 -.75l-.1 -.5"
-                />
-              </svg>
-            </div>
-            <p>CSS</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-javascript"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z" />
-                <path d="M7.5 8h3v8l-2 -1" />
-                <path
-                  d="M16.5 8h-2.5a.5 .5 0 0 0 -.5 .5v3a.5 .5 0 0 0 .5 .5h1.423a.5 .5 0 0 1 .495 .57l-.418 2.93l-2 .5"
-                />
-              </svg>
-            </div>
-            <p>JavaScript</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-typescript"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path
-                  d="M15 17.5c.32 .32 .754 .5 1.207 .5h.543c.69 0 1.25 -.56 1.25 -1.25v-.25a1.5 1.5 0 0 0 -1.5 -1.5a1.5 1.5 0 0 1 -1.5 -1.5v-.25c0 -.69 .56 -1.25 1.25 -1.25h.543c.453 0 .887 .18 1.207 .5"
-                />
-                <path d="M9 12h4" />
-                <path d="M11 12v6" />
-                <path
-                  d="M21 19v-14a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2 -2z"
-                />
-              </svg>
-            </div>
-            <p>TypeScript</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-react"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path
-                  d="M6.306 8.711c-2.602 .723 -4.306 1.926 -4.306 3.289c0 2.21 4.477 4 10 4c.773 0 1.526 -.035 2.248 -.102"
-                />
-                <path
-                  d="M17.692 15.289c2.603 -.722 4.308 -1.926 4.308 -3.289c0 -2.21 -4.477 -4 -10 -4c-.773 0 -1.526 .035 -2.25 .102"
-                />
-                <path
-                  d="M6.305 15.287c-.676 2.615 -.485 4.693 .695 5.373c1.913 1.105 5.703 -1.877 8.464 -6.66c.387 -.67 .733 -1.339 1.036 -2"
-                />
-                <path
-                  d="M17.694 8.716c.677 -2.616 .487 -4.696 -.694 -5.376c-1.913 -1.105 -5.703 1.877 -8.464 6.66c-.387 .67 -.733 1.34 -1.037 2"
-                />
-                <path
-                  d="M12 5.424c-1.925 -1.892 -3.82 -2.766 -5 -2.084c-1.913 1.104 -1.226 5.877 1.536 10.66c.386 .67 .793 1.304 1.212 1.896"
-                />
-                <path
-                  d="M12 18.574c1.926 1.893 3.821 2.768 5 2.086c1.913 -1.104 1.226 -5.877 -1.536 -10.66c-.375 -.65 -.78 -1.283 -1.212 -1.897"
-                />
-                <path d="M11.5 12.866a1 1 0 1 0 1 -1.732a1 1 0 0 0 -1 1.732z" />
-              </svg>
-            </div>
-            <p>React</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-react-native"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path
-                  d="M6.357 9c-2.637 .68 -4.357 1.845 -4.357 3.175c0 2.107 4.405 3.825 9.85 3.825c.74 0 1.26 -.039 1.95 -.097"
-                />
-                <path
-                  d="M9.837 15.9c-.413 -.596 -.806 -1.133 -1.18 -1.8c-2.751 -4.9 -3.488 -9.77 -1.63 -10.873c1.15 -.697 3.047 .253 4.974 2.254"
-                />
-                <path
-                  d="M6.429 15.387c-.702 2.688 -.56 4.716 .56 5.395c1.783 1.08 5.387 -1.958 8.043 -6.804c.36 -.67 .683 -1.329 .968 -1.978"
-                />
-                <path
-                  d="M12 18.52c1.928 2 3.817 2.95 4.978 2.253c1.85 -1.102 1.121 -5.972 -1.633 -10.873c-.384 -.677 -.777 -1.204 -1.18 -1.8"
-                />
-                <path
-                  d="M17.66 15c2.612 -.687 4.34 -1.85 4.34 -3.176c0 -2.11 -4.408 -3.824 -9.845 -3.824c-.747 0 -1.266 .029 -1.955 .087"
-                />
-                <path
-                  d="M8 12c.285 -.66 .607 -1.308 .968 -1.978c2.647 -4.844 6.253 -7.89 8.046 -6.801c1.11 .679 1.262 2.706 .56 5.393"
-                />
-                <path
-                  d="M12.26 12.015h-.01c-.01 .13 -.12 .24 -.26 .24a.263 .263 0 0 1 -.25 -.26c0 -.14 .11 -.25 .24 -.25h-.01c.13 -.01 .25 .11 .25 .24"
-                />
-              </svg>
-            </div>
-            <p>React Native</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-python"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M12 9h-7a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h3" />
-                <path d="M12 15h7a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-3" />
-                <path
-                  d="M8 9v-4a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-4a2 2 0 0 0 -2 2v5a2 2 0 0 0 2 2h4a2 2 0 0 0 2 -2v-4"
-                />
-                <path d="M11 6l0 .01" />
-                <path d="M13 18l0 .01" />
-              </svg>
-            </div>
-            <p>Python</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-figma"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M15 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
-                <path
-                  d="M6 3m0 3a3 3 0 0 1 3 -3h6a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-6a3 3 0 0 1 -3 -3z"
-                />
-                <path d="M9 9a3 3 0 0 0 0 6h3m-3 0a3 3 0 1 0 3 3v-15" />
-              </svg>
-            </div>
-            <p>Figma</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brand-cpp"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M18 12h4" />
-                <path d="M20 10v4" />
-                <path d="M11 12h4" />
-                <path d="M13 10v4" />
-                <path d="M9 9a3 3 0 0 0 -3 -3h-.5a3.5 3.5 0 0 0 -3.5 3.5v5a3.5 3.5 0 0 0 3.5 3.5h.5a3 3 0 0 0 3 -3" />
-              </svg>
-            </div>
-            <p>C++</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-cpu"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" />
-                <path d="M9 9h6v6h-6z" />
-                <path d="M3 10h2" />
-                <path d="M3 14h2" />
-                <path d="M10 3v2" />
-                <path d="M14 3v2" />
-                <path d="M21 10h-2" />
-                <path d="M21 14h-2" />
-                <path d="M14 21v-2" />
-                <path d="M10 21v-2" />
-              </svg>
-            </div>
-            <p>Arduino</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-circuit-resistor"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M2 12h2l2 -5l3 10l3 -10l3 10l3 -10l1.5 5h2.5" />
-              </svg>
-            </div>
-            <p>Circuit Design</p>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-flame"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z" />
-              </svg>
-            </div>
-            <p>Soldering</p>
-          </div>
-        </div>
-      </section>
-      <section id="projects" class="projects hidden">
-        <h2 class="subheading"><span>Projects</span></h2>
-        <div class="projects-grid" id="projects-grid" data-limit="3"></div>
-        <a href="projects" class="cta-button">
-          View More Projects
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-narrow-right"
-          >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path d="M5 12l14 0" />
-            <path d="M15 16l4 -4" />
-            <path d="M15 8l4 4" />
-          </svg>
-        </a>
-      </section>
-
-      <section id="services" class="services hidden">
-        <h2 class="subheading"><span>Services</span></h2>
-        <div class="services-container">
-          <div class="service-card">
-            <div class="service-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-code"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M7 8l-4 4l4 4" />
-                <path d="M17 8l4 4l-4 4" />
-                <path d="M14 4l-4 16" />
-              </svg>
-            </div>
-            <h3 class="service-title">Web Development</h3>
-            <p class="service-description">
-              Creating responsive, modern websites with clean code that
-              precisely match your objectives.
-            </p>
-          </div>
-          <div class="service-card">
-            <div class="service-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-brush"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M3 21v-4a4 4 0 1 1 4 4h-4" />
-                <path d="M21 3a16 16 0 0 0 -12.8 10.2" />
-                <path d="M21 3a16 16 0 0 1 -10.2 12.8" />
-                <path d="M10.6 9a9 9 0 0 1 4.4 4.4" />
-              </svg>
-            </div>
-            <h3 class="service-title">Web Design</h3>
-            <p class="service-description">
-              Designing visually appealing and user-friendly interfaces tailored
-              specifically to your unique needs.
-            </p>
-          </div>
-          <div class="service-card">
-            <div class="service-icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="icon icon-tabler icons-tabler-outline icon-tabler-tool"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path
-                  d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"
-                />
-              </svg>
-            </div>
-            <h3 class="service-title">Web Maintenance</h3>
-            <p class="service-description">
-              Regular updates, performance monitoring, and troubleshooting to
-              ensure your site runs smoothly.
-            </p>
-          </div>
-        </div>
+        </section>
       </section>
     </main>
 
-    <footer class="hidden" id="contact">
-      <div class="footer-glow" aria-hidden="true"><span></span><span></span></div>
-      <div class="footer-top">
-        <h2 class="message-text">
-          <span>Want to Partner Up?</span>
-          Reach Me with a Click
-        </h2>
-        <div class="footer-actions">
-          <!-- app.js copies the number / address on click (data-copy); without
-               JavaScript these stay normal call and email links -->
-          <a class="message-button" href="tel:+16134008034" aria-label="Call me at +1 613 400 8034" data-copy="+1 613 400 8034" data-copied="Phone number copied" data-label="Copy phone number +1 613 400 8034">
-            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path class="copy-shape" pathLength="1" d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" /><path class="copy-tick" pathLength="1" d="M5 12l5 5l10 -10" /></svg>
-            <span class="copy-label"><span>+1&nbsp;613&nbsp;400&nbsp;8034</span><span class="copy-done" aria-hidden="true">Copied</span></span>
-          </a>
-          <a id="copyEmailButton" class="email" href="mailto:davideniola108@gmail.com" data-copy="davideniola108@gmail.com" data-copied="Email copied" data-label="Copy email address davideniola108@gmail.com">
-            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path class="copy-shape" pathLength="1" d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" /><path class="copy-shape" pathLength="1" d="M3 7l9 6l9 -6" /><path class="copy-tick" pathLength="1" d="M5 12l5 5l10 -10" /></svg>
-            <span class="copy-label"><span class="email-address">davideniola108@gmail.com</span><span class="copy-done" aria-hidden="true">Copied</span></span>
-          </a>
+    <footer class="footer-sheet hidden" id="contact">
+      <section class="footer-main">
+        <div class="footer-say">
+          <p class="footer-ask">Want to Partner Up?</p>
+          <h2 class="message-text">Reach Me <span>with a Click</span></h2>
         </div>
-      </div>
-      <nav class="footer-links" aria-label="Find me elsewhere">
-          <a class="footer-link" href="https://github.com/Cubepad" target="_blank" rel="noopener" aria-label="Visit my GitHub profile">
-            <svg xmlns="http://www.w3.org/2000/svg" class="footer-link-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
-            <span class="footer-link-label">GitHub</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="footer-link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M17 7l-10 10" /><path d="M8 7l9 0l0 9" /></svg>
+        <!-- the console's outline: a light runs round it when the console drops in (.docked, main.js) -->
+        <div class="rail rail-contact" aria-hidden="true">
+          <svg class="dock-light" viewBox="0 0 1000 562.5" fill="none" stroke-linecap="round">
+            <defs><path id="outline" pathLength="2" d="M500 53.7C509.7 53.7 519.3 53.6 529 53.6C538.7 53.7 548.4 53.7 558 53.7C567.7 53.7 577.4 53.3 587.1 53.7C596.7 54.1 606.6 53.8 615.9 56C625.2 58.1 633.6 64.4 642.8 66.7C652.1 69.1 661.9 69.7 671.5 70.3C681.2 70.9 690.9 70.3 700.6 70.3C710.2 70.3 719.9 70.1 729.6 70.5C739.3 70.8 749 71.3 758.5 72.5C768.1 73.7 777.7 75.4 787.1 77.7C796.4 80.1 805.7 83.1 814.6 86.7C823.6 90.4 832.3 94.8 840.6 99.6C848.9 104.5 857.1 109.9 864.7 115.8C872.3 121.8 879.5 128.3 886.2 135.2C892.9 142.2 899.1 149.7 904.8 157.5C910.5 165.3 915.6 173.6 920.2 182.1C924.8 190.6 928.9 199.4 932.2 208.5C935.5 217.5 938.1 226.9 940.1 236.4C942.1 245.8 943.3 255.5 944.2 265.1C945 274.7 945.1 284.4 945.1 294.1C945 303.7 944.7 313.4 943.9 323.1C943.1 332.7 942.2 342.4 940.5 351.9C938.7 361.4 936.4 370.8 933.3 380C930.3 389.1 926.5 398.1 922.2 406.8C918 415.4 913.2 423.9 907.8 431.9C902.4 439.9 896.2 447.5 889.8 454.6C883.3 461.8 876.4 468.7 869 474.9C861.7 481.2 853.9 487 845.7 492.2C837.6 497.4 829 502 820.3 506.1C811.5 510.1 802.5 513.7 793.2 516.6C784 519.4 774.5 521.5 765 523.2C755.5 524.8 745.8 525.7 736.2 526.4C726.5 527 716.8 527 707.2 527.1C697.5 527.3 687.8 527.2 678.1 527.2C668.5 527.1 658.8 527.1 649.1 527.1C639.4 527.1 629.8 527.1 620.1 527.1C610.4 527.1 600.7 527.1 591.1 527.1C581.4 527.1 571.7 526.9 562 527.1C552.4 527.3 542.7 527.7 533.1 528.2C523.4 528.6 513.7 529.5 504.1 529.7C494.4 529.8 484.7 529.3 475.1 528.9C465.4 528.4 455.8 527.4 446.1 527.1C436.5 526.8 426.8 527.1 417.1 527.1C407.4 527.1 397.7 527.1 388.1 527.1C378.4 527.2 368.7 527.2 359 527.2C349.4 527.2 339.7 527.1 330 527.1C320.3 527.1 310.7 527.2 301 527.2C291.3 527.2 281.6 527.1 272 527.1C262.3 527.1 252.6 527.2 242.9 527.2C233.3 527.2 223.6 527.2 213.9 527.2C204.2 527.2 194.6 527.3 184.9 527.2C175.2 527.2 165.5 527.5 155.9 526.9C146.2 526.3 136.3 526 127.1 523.7C117.8 521.3 108.4 517.8 100.3 512.8C92.2 507.9 84.5 501.2 78.5 493.9C72.5 486.5 67.4 477.7 64.1 468.8C60.8 459.9 59.7 450 58.6 440.4C57.4 430.9 57.6 421.1 57.3 411.4C57 401.8 56.9 392.1 56.7 382.4C56.5 372.7 56.4 363.1 56.2 353.4C56 343.7 55.7 334.1 55.5 324.4C55.3 314.7 55.2 305 55 295.4C54.8 285.7 54.6 276 54.4 266.3C54.2 256.7 53.9 247 53.7 237.3C53.5 227.7 53.2 218 53 208.3C52.7 198.6 52.2 189 52.3 179.3C52.3 169.6 51.7 159.8 53 150.3C54.4 140.8 56.4 131 60.3 122.3C64.2 113.7 69.9 105.3 76.5 98.4C83 91.5 91.1 85.5 99.6 81.1C108 76.7 117.7 74.1 127.1 72.3C136.5 70.5 146.4 70.6 156 70.3C165.7 70 175.4 70.8 185.1 70.2C194.7 69.6 204.3 68.2 213.8 66.7C223.3 65.1 232.5 61.8 242.1 60.7C251.7 59.7 261.5 60 271.1 60.3C280.8 60.6 290.5 61.1 300 62.5C309.5 63.9 318.8 68.2 328.3 68.8C337.8 69.5 347.7 68.6 357 66.4C366.3 64.3 374.8 58.1 384.1 56C393.4 53.8 403.3 54.1 412.9 53.7C422.6 53.3 432.3 53.7 442 53.7C451.6 53.7 461.3 53.7 471 53.6C480.7 53.6 490.3 53.7 500 53.7" /></defs>
+            <g class="round"><use href="#outline" /><use href="#outline" /></g>
+            <g class="round back"><use href="#outline" /><use href="#outline" /></g>
+          </svg>
+        </div>
+      </section>
+      <!-- the console's pad moves through these and A presses the one that's lit
+           (javascript/cartridges/sections.js). app.js copies the number / address on
+           click (data-copy); without JavaScript they stay normal call and email links -->
+      <ul class="contact-menu" role="list">
+        <li>
+          <a class="contact-row picked" href="mailto:davideniola108@gmail.com" data-copy="davideniola108@gmail.com" data-copied="Email copied" data-label="Copy email address davideniola108@gmail.com">
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" /><path d="M3 7l9 6l9 -6" /></svg>
+            <span class="contact-label">Email</span>
+            <span class="contact-value copy-label"><span>davideniola108@gmail.com</span><span class="copy-done" aria-hidden="true">Copied</span></span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-go" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="copy-shape" pathLength="1" d="M9 11a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" /><path class="copy-shape" pathLength="1" d="M15 9v-4a2 2 0 0 0 -2 -2h-8a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h4" /><path class="copy-tick" pathLength="1" d="M5 12l5 5l10 -10" /></svg>
           </a>
-          <a class="footer-link" href="https://www.linkedin.com/in/david-olaniyan8" target="_blank" rel="noopener" aria-label="Visit my LinkedIn profile">
-            <svg xmlns="http://www.w3.org/2000/svg" class="footer-link-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 11v5" /><path d="M8 8v.01" /><path d="M12 16v-5" /><path d="M16 16v-3a2 2 0 1 0 -4 0" /><path d="M3 7a4 4 0 0 1 4 -4h10a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-10a4 4 0 0 1 -4 -4z" /></svg>
-            <span class="footer-link-label">LinkedIn</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="footer-link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M17 7l-10 10" /><path d="M8 7l9 0l0 9" /></svg>
+        </li>
+        <li>
+          <a class="contact-row" href="tel:+16134008034" aria-label="Call me at +1 613 400 8034" data-copy="+1 613 400 8034" data-copied="Phone number copied" data-label="Copy phone number +1 613 400 8034">
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5l-2.500 1.500a11 11 0 0 0 5 5l1.500 -2.500l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" /></svg>
+            <span class="contact-label">Phone</span>
+            <span class="contact-value copy-label"><span>+1&nbsp;613&nbsp;400&nbsp;8034</span><span class="copy-done" aria-hidden="true">Copied</span></span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-go" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="copy-shape" pathLength="1" d="M9 11a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" /><path class="copy-shape" pathLength="1" d="M15 9v-4a2 2 0 0 0 -2 -2h-8a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h4" /><path class="copy-tick" pathLength="1" d="M5 12l5 5l10 -10" /></svg>
           </a>
-      </nav>
+        </li>
+        <li>
+          <a class="contact-row" href="https://github.com/Cubepad" target="_blank" rel="noopener" aria-label="Visit my GitHub profile">
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
+            <span class="contact-label">GitHub</span>
+            <span class="contact-value">Cubepad</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-go" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7l-10 10" /><path d="M8 7l9 0l0 9" /></svg>
+          </a>
+        </li>
+        <li>
+          <a class="contact-row" href="https://www.linkedin.com/in/david-olaniyan8" target="_blank" rel="noopener" aria-label="Visit my LinkedIn profile">
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11v5" /><path d="M8 8v.01" /><path d="M12 16v-5" /><path d="M16 16v-3a2 2 0 1 0 -4 0" /><path d="M3 7a4 4 0 0 1 4 -4h10a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-10a4 4 0 0 1 -4 -4z" /></svg>
+            <span class="contact-label">LinkedIn</span>
+            <span class="contact-value">david-olaniyan8</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="contact-go" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7l-10 10" /><path d="M8 7l9 0l0 9" /></svg>
+          </a>
+        </li>
+      </ul>
       <div class="footer-bottom">
         <p>Copyright &copy; <span id="year"></span> David Olaniyan. All rights reserved.</p>
         <div class="footer-controls">
@@ -845,7 +489,7 @@
             Reduce motion
             <span class="switch" aria-hidden="true"></span>
           </button>
-          <a class="back-to-top" href="#">
+          <a class="back-to-top top-key" href="#">
             Back to top
             <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 5l0 14" /><path d="M18 11l-6 -6" /><path d="M6 11l6 -6" /></svg>
           </a>

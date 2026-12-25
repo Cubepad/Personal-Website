@@ -25,7 +25,7 @@
 
   function toggleTheme() {
     const isLight = document.body.classList.toggle("light-theme");
-    $("theme-color-meta")?.setAttribute("content", isLight ? "rgb(195, 202, 236)" : "rgb(8, 8, 16)");
+    $("theme-color-meta")?.setAttribute("content", isLight ? "rgb(221, 228, 252)" : "rgb(4, 8, 32)");
     localStorage.setItem("theme", isLight ? "light" : "dark");
   }
 
@@ -62,9 +62,9 @@
   });
 
   /* ---------- Motion helpers ---------- */
-  // Stagger index for the scroll-in cascade (main.css). Project cards get theirs in project.js.
+  // Stagger index for the scroll-in cascade (main.css)
   document
-    .querySelectorAll(".about-facts, .skills-grid, .services-container, .not-found-section")
+    .querySelectorAll(".about-facts, .skills-grid, .not-found-section")
     .forEach((group) => [...group.children].forEach((el, i) => el.style.setProperty("--i", i)));
 
   // Skill icons draw themselves (skills.css): every line gets pathLength 1 so a
@@ -106,14 +106,12 @@
   }
 
   /* ---------- Jelly shockwave ----------
-     Pressing anywhere on the page sends an invisible wave outward; each card (and
-     the hero name) it reaches stretches along the wave's direction. Holding keeps cards stretched;
-     letting go releases them into a springy wobble. Cards farther away (and big
-     ones) deform less. Uses `composite: "add"` so it layers on top of the cards'
-     own transforms (hover lift, project stacking) instead of replacing them. */
+     Pressing anywhere on the page sends an invisible wave outward; each line of the
+     name in the hero stretches along the wave's direction as it arrives. Holding keeps it
+     stretched; letting go releases it into a springy wobble. Uses `composite: "add"` so it
+     layers on top of other transforms instead of replacing them. */
   if (Element.prototype.animate) {
-    // .hero-line: each line of the name in the hero wobbles too
-    const CARDS = ".hero-line, .skill-card, .service-card, .project-card, .arduino-project-card";
+    const LINES = ".hero-line";
     const SPEED = 1.6; // px the wave travels per ms
     const STRETCH = [0.12, -0.08]; // held pose: stretch along the wave, squash across
     const WOBBLE = [[-0.06, 0.05], [0.025, -0.02]]; // after release
@@ -124,8 +122,8 @@
 
     function press(x, y) {
       const vh = innerHeight;
-      const cards = [];
-      for (const el of document.querySelectorAll(CARDS)) {
+      const lines = [];
+      for (const el of document.querySelectorAll(LINES)) {
         const b = el.getBoundingClientRect();
         if (b.bottom < -100 || b.top > vh + 100 || !b.width) continue; // only what's on screen
         const dx = b.left + b.width / 2 - x;
@@ -140,16 +138,16 @@
           fill: "forwards",
           composite: "add",
         });
-        cards.push(c);
+        lines.push(c);
       }
-      wave = { start: performance.now(), cards };
+      wave = { start: performance.now(), lines };
     }
 
     function release() {
       if (!wave) return;
       const elapsed = performance.now() - wave.start;
-      for (const c of wave.cards) {
-        // how far into the stretch this card got (0 if the wave hasn't reached it yet)
+      for (const c of wave.lines) {
+        // how far into the stretch this line got (0 if the wave hasn't reached it yet)
         const f = c.anim.effect.getComputedTiming().progress ?? (elapsed >= c.delay ? 1 : 0);
         c.anim.cancel();
         const wait = Math.max(0, c.delay - elapsed);
@@ -167,7 +165,7 @@
     }
 
     const ignore = (t) =>
-      motionReduced() || t.closest(".header, #project-modal") || document.querySelector("#project-modal.active");
+      motionReduced() || t.closest(".header");
 
     // Mouse / pen: hold to keep the stretch, release to wobble
     document.addEventListener("pointerdown", (e) => {
@@ -268,7 +266,7 @@
     root.classList.toggle("reduce-motion", reduce);
     motionSwitch?.setAttribute("aria-checked", String(reduce));
     if (remember) localStorage.setItem("motion", reduce ? "reduce" : "full");
-    document.dispatchEvent(new Event("motionchange")); // project.js re-checks the stacking cards
+    document.dispatchEvent(new Event("motionchange")); // the console and its traces listen for this
   }
 
   if (motionSwitch) {
@@ -359,7 +357,7 @@
     [...document.querySelectorAll('.dropdown-content a[href^="#"]')].map((a) => [a.getAttribute("href").slice(1), a])
   );
   // Each section belongs to its own link, or else to the nearest linked section
-  // above it (so the hardware projects count as Projects). The hero belongs to
+  // above it (so the parts of a section count as that section). The hero belongs to
   // none, so the pill tucks away there.
   const owner = new Map();
   {
@@ -367,9 +365,10 @@
     for (const s of sections) owner.set(s, (current = navLinks.get(s.id) || current));
   }
   // owner of the last section whose top has passed the middle of the screen
+  const LINE = 0.51; // the lower edge of the strip navObserver watches, or arrivals are missed
   const currentOwner = () => {
     let hit = null;
-    for (const s of sections) if (s.getBoundingClientRect().top <= innerHeight / 2) hit = s;
+    for (const s of sections) if (s.getBoundingClientRect().top <= innerHeight * LINE) hit = s;
     return hit ? owner.get(hit) : null;
   };
 
@@ -454,66 +453,28 @@
 
   /* ---------- 5. Page transitions ----------
      Going from one page to another cross-fades (main.css). So that it feels
-     like one site rather than two pages:
-     - the page being left notes its header width and active nav link; the
-       new page starts from exactly that state, so the header and pill sit
-       perfectly still while the content changes. Once the fade is
-       done the pill glides to its new link and the header resizes.
-     - between the home and projects pages, the project cards on screen get
-       matching names (project-card-0, -1, ...), so the browser flies each
-       card from its old spot to its new one. */
+     like one site rather than two pages, the page being left notes its header width and active nav link; the
+     new page starts from exactly that state, so the header and pill sit
+     perfectly still while the content changes. Once the fade is
+     done the pill glides to its new link and the header resizes. */
   const NOTE = "page-handoff";
-  const named = [];
   let restored = false; // shown again from the back/forward cache
-
-  // While named, a card's frosted-glass blur is switched off: the browser would
-  // carry it over to the flying copy, and it would keep blurring the page
-  // underneath after the card itself has faded (the card is near-opaque anyway)
-  function nameCards(cards) {
-    for (const card of cards) {
-      card.style.viewTransitionName = `project-card-${[...card.parentElement.children].indexOf(card)}`;
-      card.style.viewTransitionClass = "project-card";
-      card.style.backdropFilter = card.style.webkitBackdropFilter = "none";
-      named.push(card);
-    }
-    return cards.length;
-  }
-  const clearNames = () => {
-    for (const el of named.splice(0)) {
-      el.style.viewTransitionName = el.style.viewTransitionClass = "";
-      el.style.backdropFilter = el.style.webkitBackdropFilter = "";
-    }
-  };
-  const headerBottom = () => (header ? header.getBoundingClientRect().bottom : 0);
-  const projectCards = () => [...document.querySelectorAll(".projects-grid > .project-card")];
-  // A card that starts under the header would be drawn over it while flying,
-  // so only cards fully below it take part
-  const belowHeader = (cards) => cards.filter((c) => c.getBoundingClientRect().top >= headerBottom());
 
   addEventListener("pageswap", (e) => {
     const vt = e.viewTransition;
     if (!vt) return;
     if (motionReduced()) return vt.skipTransition();
-    // Cards only fly where the next page will show them: the projects page, or
-    // going back/forward (which may return to the cards). Links into the home
-    // page land on the hero or on other sections.
-    const { entry, navigationType } = e.activation || {};
-    const toCards =
-      !entry || navigationType === "traverse" || /^\/projects(\.html)?$/.test(new URL(entry.url).pathname);
-    const cards = toCards ? belowHeader(projectCards()) : [];
     sessionStorage.setItem(
       NOTE,
       JSON.stringify({
         header: header?.style.maxWidth || "",
         nav: activeLink?.hash || "",
-        cards: nameCards(cards),
       })
     );
   });
 
   addEventListener("pageshow", (e) => {
     restored = e.persisted;
-    if (restored) clearNames(); // still set from when this page was left
   });
 
   addEventListener("pagereveal", (e) => {
@@ -522,40 +483,10 @@
       note = JSON.parse(sessionStorage.getItem(NOTE));
     } catch {}
     sessionStorage.removeItem(NOTE);
-    clearNames();
     const vt = e.viewTransition;
     if (!vt) return;
     if (motionReduced()) return vt.skipTransition();
     if (!note) return;
-    const undo = [];
-
-    // Cards flying in from the last page: if ours are on screen, name them and
-    // show their section right away instead of running its usual reveal
-    const cards = note.cards ? projectCards() : [];
-    const onScreen = (c) => {
-      const b = c.getBoundingClientRect();
-      return b.bottom > headerBottom() && b.top < innerHeight;
-    };
-    if (cards.some(onScreen)) {
-      nameCards(belowHeader(cards));
-      cards[0].closest(".hidden")?.classList.add("show", "arrived");
-      for (const card of cards) {
-        // no loading shimmer or fade-in: the screenshot should land as it left
-        const img = card.querySelector(".project-image");
-        img?.closest(".project-image-container").classList.remove("is-loading");
-        if (img) (img.style.transition = "none"), undo.push(() => (img.style.transition = ""));
-      }
-      // fan out one after another
-      vt.ready
-        .then(() => {
-          for (const a of document.getAnimations()) {
-            const n = /project-card-(\d+)/.exec(a.effect?.pseudoElement || "");
-            if (n) a.effect.updateTiming({ delay: n[1] * 45 });
-          }
-        })
-        .catch(() => {});
-    }
-
     // Start the header and nav pill exactly where the last page left them
     // (a page restored from the back/forward cache already is)
     if (!restored) {
@@ -573,12 +504,6 @@
       indicator?.classList.remove("instant");
     }
 
-    arrival = vt.finished
-      .catch(() => {})
-      .then(() => {
-        arrival = null;
-        clearNames();
-        undo.forEach((f) => f());
-      });
+    arrival = vt.finished.catch(() => {}).then(() => (arrival = null));
   });
 })();

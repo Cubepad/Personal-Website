@@ -21,41 +21,7 @@ footer::before {
   background: var(--footer-hover-gradient);
 }
 
-/* the same drifting blue light as the hero, rising from the bottom edge */
-.footer-glow {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.footer-glow span {
-  position: absolute;
-  bottom: -40cqi;
-  left: -10%;
-  width: 75cqi;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--glow-1), transparent 65%);
-  animation: glow-drift 26s ease-in-out infinite alternate;
-}
-
-.footer-glow span + span {
-  left: auto;
-  right: -15%;
-  bottom: -45cqi;
-  background: radial-gradient(circle, var(--glow-2), transparent 65%);
-  animation-duration: 31s;
-  animation-delay: -12s;
-}
-
 /* ---------- Pitch + contact buttons ---------- */
-.footer-top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-lg);
-}
 
 .message-text {
   font-size: clamp(2.5rem, 8.6cqi, 8rem);
@@ -73,13 +39,6 @@ footer::before {
   color: var(--text-color);
 }
 
-.footer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.message-button,
 .email {
   background: var(--button-background-color);
   border-radius: 1.25rem;
@@ -96,14 +55,8 @@ footer::before {
 }
 
 /* hover/press motion is shared (main.css); keep a colour cue on press */
-.email:active,
-.message-button:active {
+.email:active {
   color: var(--title-color);
-}
-
-.email-address {
-  font-size: 1rem;
-  font-weight: normal;
 }
 
 /* Copied (app.js adds .copied for a couple of seconds): the icon rewinds and
@@ -163,59 +116,6 @@ footer::before {
 }
 
 /* ---------- Link tiles ---------- */
-.footer-links {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-sm);
-}
-
-.footer-link {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 1.5rem;
-  background: var(--blur-button-background-color);
-  color: var(--title-color);
-  transition: border-color var(--dur) var(--ease-out);
-  /* the hover gradient fades in on its own layer (gradients can't transition) */
-  position: relative;
-  isolation: isolate;
-}
-
-.footer-link::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--button-hover);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--dur) var(--ease-out);
-}
-
-.footer-link-icon {
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  color: var(--social-icon-color);
-  transition: color var(--dur) var(--ease-out);
-}
-
-.footer-link-label {
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.footer-link-arrow {
-  flex-shrink: 0;
-  margin-left: auto;
-  color: var(--text-color);
-  transition: color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
-}
 
 /* ---------- Copyright + back to top ---------- */
 .footer-bottom {
@@ -320,19 +220,9 @@ footer::before {
 }
 
 @media (hover: hover) {
-  .footer-link:hover::before {
-    opacity: 1;
-  }
-
-  .footer-link:hover .footer-link-icon,
-  .footer-link:hover .footer-link-arrow,
   .back-to-top:hover,
   .motion-toggle:hover {
     color: var(--title-color);
-  }
-
-  .footer-link:hover .footer-link-arrow {
-    transform: translate(2px, -2px);
   }
 }
 
@@ -341,24 +231,10 @@ footer::before {
   footer {
     border-radius: 2rem;
   }
-
-  .footer-links {
-    grid-template-columns: 1fr;
-  }
-
-  .footer-link {
-    padding: 1rem 1.25rem;
-  }
 }
 
 @media (min-width: 1921px) {
-  .message-button,
-  .email,
-  .email-address {
+  .email {
     font-size: 1.25rem;
-  }
-
-  .footer-link-label {
-    font-size: 1.625rem;
   }
 }

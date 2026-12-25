@@ -1,4 +1,4 @@
-/* Cartridge test (cartridges.html): project cartridges that plug into the console.
+/* The home page's console, and the project cartridges that plug into it.
    The console, its keys and the cartridge are pictures of 3D renders
    (/images/cartridges), so nothing here needs a graphics card. */
 
@@ -806,14 +806,12 @@ html,
 
 .world {
   --ink: rgb(246, 248, 255);
-  --ink-soft: rgba(246, 248, 255, 0.86);
   --plate: rgba(255, 255, 255, 0.13);
   color: var(--ink);
 }
 
 .world.bright {
   --ink: rgb(12, 16, 32);
-  --ink-soft: rgba(12, 16, 32, 0.86);
   --plate: rgba(12, 16, 32, 0.08);
 }
 

@@ -1,6 +1,5 @@
 /* ---------- Theme variables ---------- */
 :root {
-  --background-color: rgb(18, 18, 28);
   --background-img: radial-gradient(
       circle at top right,
       rgba(0, 12, 51, 0.9),
@@ -28,19 +27,8 @@
   );
   --header-background-color: rgba(14, 14, 16, 0.7);
   --blur-button-background-color: rgb(35, 35, 35, 0.2);
-  --social-icon-color: rgb(131, 131, 131);
   --header-height: 90px;
   --tap-highlight-color: rgba(255, 255, 255, 0.2);
-  --hover-gradient: linear-gradient(
-    90deg,
-    rgba(0, 12, 51, 0.25) 0%,
-    rgba(0, 12, 51, 0.2) 100%
-  );
-  --radial-hover-gradient: radial-gradient(
-    circle,
-    rgba(0, 12, 51, 0.3) 0%,
-    transparent 100%
-  );
   --button-radial-hover-gradient: radial-gradient(
     circle,
     rgba(0, 12, 51, 0.35) 0%,
@@ -63,8 +51,6 @@
   --button-hover-box-shadow: 0 4px 8px rgba(2, 3, 16, 0.16),
     0 12px 24px rgba(2, 3, 16, 0.12);
   --card-box-shadow: 0 2px 4px rgba(2, 3, 16, 0.12), 0 8px 16px rgba(2, 3, 16, 0.12);
-  --card-hover-box-shadow: 0 4px 8px rgba(2, 3, 16, 0.14),
-    0 16px 32px rgba(2, 3, 16, 0.16);
 
   /* motion: use these instead of one-off values so everything feels the same */
   --ease-bounce: cubic-bezier(0.2, 2, 0.3, 1.8); /* hovers, presses, pops */
@@ -74,9 +60,7 @@
   --dur: 0.3s; /* most hovers */
   --dur-slow: 0.5s; /* reveals, larger elements */
   --lift: -4px; /* buttons */
-  --lift-card: -6px; /* cards */
   --press: 0.96; /* buttons, small controls */
-  --press-card: 0.98; /* cards (touch) */
 
   /* spacing scale: use these for layout gaps so the rhythm stays consistent */
   --space-xs: 0.5rem;
@@ -100,7 +84,6 @@
   --glow-3: rgba(60, 70, 220, 0.2);
 
   /* near-opaque frosted surface for cards that overlap (stacking projects) */
-  --card-solid: rgba(14, 15, 24, 0.92);
   --grain-opacity: 0.06;
   --page-bg: rgb(8, 8, 16);
 
@@ -110,7 +93,6 @@
 
 /* Only the values that differ from the dark theme */
 .light-theme {
-  --background-color: rgb(216, 216, 230);
   --background-img: radial-gradient(
       circle at top right,
       rgba(0, 93, 223, 0.25),
@@ -138,18 +120,7 @@
   );
   --header-background-color: rgba(211, 210, 210, 0.5);
   --blur-button-background-color: rgb(211, 210, 210, 0.2);
-  --social-icon-color: rgb(64, 64, 64);
   --tap-highlight-color: rgba(64, 64, 64, 0.15);
-  --hover-gradient: linear-gradient(
-    90deg,
-    rgba(192, 200, 240, 0.2),
-    rgba(0, 93, 223, 0.2)
-  );
-  --radial-hover-gradient: radial-gradient(
-    circle,
-    rgba(0, 93, 223, 0.1),
-    rgba(192, 200, 240, 0.2)
-  );
   --button-radial-hover-gradient: radial-gradient(
     circle,
     rgba(51, 105, 253, 0.1),
@@ -171,11 +142,8 @@
     0 12px 24px rgba(30, 40, 110, 0.12);
   --card-box-shadow: 0 1px 2px rgba(30, 40, 110, 0.05),
     0 4px 10px rgba(30, 40, 110, 0.06);
-  --card-hover-box-shadow: 0 4px 8px rgba(30, 40, 110, 0.08),
-    0 16px 32px rgba(30, 40, 110, 0.12);
 
   --accent: rgb(0, 93, 223);
-  --card-solid: rgba(222, 225, 242, 0.92);
   --grain-opacity: 0.08;
   --page-bg: rgb(195, 202, 236);
   --glow-1: rgba(0, 93, 223, 0.22);
@@ -350,7 +318,6 @@ button {
 .about-me,
 .projects,
 .skills,
-.services,
 footer {
   margin: 0 var(--gutter);
 }
@@ -427,14 +394,7 @@ h1 {
 }
 
 .show
-  :is(
-    .about-facts,
-    .skills-grid,
-    .services-container,
-    .projects-grid,
-    .arduino-projects-grid,
-    .not-found-section
-  )
+  :is(.about-facts, .skills-grid, .not-found-section)
   > * {
   animation: rise-in 0.6s var(--ease-spring) backwards;
   animation-delay: calc(var(--i, 0) * 70ms + 120ms);
@@ -443,16 +403,6 @@ h1 {
 /* section headings rise inside a mask, like the name in the hero (content.css) */
 .show .subheading > span {
   animation: hero-line-rise 0.9s var(--ease-spring) 0.05s backwards;
-}
-
-/* Arriving from the home page, the project cards fly into place (page
-   transition, app.js), so their section skips its own reveal and cascade */
-.hidden.arrived {
-  transition: none;
-}
-
-.show.arrived .projects-grid > * {
-  animation: none;
 }
 
 /* ---------- Shared keyframes ---------- */
@@ -466,11 +416,23 @@ h1 {
 /* ---------- Buttons ----------
    Hover: lift + bigger shadow + wash fades in + icon nudge.
    Press: quick squish that bounces back. */
+.cta-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 2.5rem 0 0;
+  padding: 0.75rem 1.5rem;
+  background: var(--button-background-color);
+  color: var(--button-text-color);
+  font-size: 1.25rem;
+  border-radius: 1.25rem;
+  font-weight: 500;
+  border: 1px solid var(--border-color);
+}
+
 .hero-button,
 .cta-button,
-.visit-button,
-.details-button,
-.message-button,
 .email {
   position: relative;
   isolation: isolate; /* keeps the wash below the label */
@@ -481,9 +443,6 @@ h1 {
 
 .hero-button::before,
 .cta-button::before,
-.visit-button::before,
-.details-button::before,
-.message-button::before,
 .email::before {
   content: "";
   position: absolute;
@@ -498,46 +457,23 @@ h1 {
 
 .hero-button svg,
 .cta-button svg,
-.visit-button svg,
-.details-button svg,
-.message-button svg,
 .email svg {
   transition: transform var(--dur) var(--ease-bounce);
 }
 
 .hero-button:active,
 .cta-button:active,
-.visit-button:active,
-.details-button:active,
-.message-button:active,
 .email:active {
   transform: scale(var(--press));
   transition-duration: var(--dur-fast);
 }
 
-/* ---------- Cards ----------
-   Small cards (skill, service): lift + bigger shadow + wash (+ an icon detail),
-   slight squish on tap. Big project cards keep it calm: wash only. */
-.skill-card,
-.service-card,
-.project-card,
-.arduino-project-card,
 footer {
   box-shadow: var(--card-box-shadow);
   isolation: isolate; /* keeps the wash below the content */
 }
 
-.skill-card,
-.service-card {
-  transition: transform var(--dur) var(--ease-bounce),
-    box-shadow var(--dur) var(--ease-out);
-}
-
 /* the wash: each component sets its own `background` gradient */
-.skill-card::before,
-.service-card::before,
-.project-card::before,
-.arduino-project-card::before,
 footer::before {
   content: "";
   position: absolute;
@@ -557,9 +493,6 @@ header {
 @media (hover: hover) {
   .hero-button:hover,
   .cta-button:hover,
-  .visit-button:hover,
-  .details-button:hover,
-  .message-button:hover,
   .email:hover {
     transform: translateY(var(--lift));
     box-shadow: var(--button-hover-box-shadow);
@@ -568,21 +501,15 @@ header {
 
   .hero-button:hover::before,
   .cta-button:hover::before,
-  .visit-button:hover::before,
-  .details-button:hover::before,
-  .message-button:hover::before,
   .email:hover::before {
     opacity: 1;
   }
 
   /* arrows slide forward, contact icons tilt */
-  .cta-button:hover svg,
-  .visit-button:hover svg,
-  .details-button:hover svg {
+  .cta-button:hover svg {
     transform: translateX(4px);
   }
 
-  .message-button:hover svg,
   .email:hover svg {
     transform: rotate(-12deg) scale(1.1);
   }
@@ -590,33 +517,12 @@ header {
   /* pressing wins over the hover lift */
   .hero-button:active,
   .cta-button:active,
-  .visit-button:active,
-  .details-button:active,
-  .message-button:active,
   .email:active {
     transform: scale(var(--press));
   }
 
-  .skill-card:hover,
-  .service-card:hover {
-    transform: translateY(var(--lift-card));
-    box-shadow: var(--card-hover-box-shadow);
-  }
-
-  .skill-card:hover::before,
-  .service-card:hover::before,
-  .project-card:hover::before,
-  .arduino-project-card:hover::before,
   footer:hover::before {
     opacity: 1;
-  }
-}
-
-@media (hover: none) {
-  .skill-card:active,
-  .service-card:active {
-    transform: scale(var(--press-card));
-    transition-duration: var(--dur-fast);
   }
 }
 
@@ -635,41 +541,13 @@ html.vt-theme::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 
-/* Project modal: the card's screenshot grows into the gallery image and
-   shrinks back on close (project.js names the two elements). The modal's own
-   fade/scale is paused so it doesn't fight the morph. */
-html.vt-modal::view-transition-old(root),
-html.vt-modal::view-transition-new(root) {
-  animation-duration: 0.3s;
-}
-
-html.vt-modal::view-transition-group(project-shot) {
-  animation-duration: 0.55s;
-  animation-timing-function: cubic-bezier(0.34, 1.25, 0.64, 1);
-}
-
-html.vt-modal::view-transition-old(project-shot),
-html.vt-modal::view-transition-new(project-shot) {
-  animation-duration: 0.3s;
-}
-
-/* if the card was partly under the header, its hidden slice stays hidden (project.js) */
-html.vt-modal::view-transition-old(project-shot) {
-  clip-path: inset(var(--shot-clip-top, 0%) 0 0 0);
-}
-
-html.vt-modal :is(.modal, .modal-content, .gallery-main-image) {
-  transition: none !important;
-}
-
-/* Page transitions (home, projects, 404). The page cross-fades in place: the
-   browser's fade adds the two pages together, so whatever is identical on both
-   (the header, the background) stays perfectly still while the content
-   changes, and the new page then plays its own entrance. app.js starts the new
-   page's header and nav pill where the old page left them, and between home
-   and projects names the project cards so they fly to their new places. The
-   "page" type keeps this apart from the theme and modal transitions above.
-   With reduced motion app.js skips it; other browsers just navigate. */
+/* Page transitions (home, 404). The page cross-fades in place: the browser's
+   fade adds the two pages together, so whatever is identical on both (the
+   header, the background) stays perfectly still while the content changes, and
+   the new page then plays its own entrance. app.js starts the new page's header
+   and nav pill where the old page left them. The "page" type keeps this apart
+   from the theme transition above. With reduced motion app.js skips it; other
+   browsers just navigate. */
 @view-transition {
   navigation: auto;
   types: page;
@@ -678,18 +556,6 @@ html.vt-modal :is(.modal, .modal-content, .gallery-main-image) {
 html:active-view-transition-type(page)::view-transition-old(root),
 html:active-view-transition-type(page)::view-transition-new(root) {
   animation-duration: 0.4s;
-}
-
-/* the project cards glide over with a little overshoot, fanning out one after
-   another (app.js staggers them); old and new card snapshots swap quickly */
-html:active-view-transition-type(page)::view-transition-group(.project-card) {
-  animation-duration: 0.7s;
-  animation-timing-function: cubic-bezier(0.34, 1.25, 0.64, 1);
-}
-
-html:active-view-transition-type(page)::view-transition-old(.project-card),
-html:active-view-transition-type(page)::view-transition-new(.project-card) {
-  animation-duration: 0.35s;
 }
 
 /* ---------- Grain ----------

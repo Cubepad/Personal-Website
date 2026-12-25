@@ -143,13 +143,28 @@ function knock(cart, depth) {
 
 // As it goes in, light in the project's own colour spreads from the slot through the shell
 const spills = document.querySelectorAll(".spill, .spill-shell");
+const colour = (cart) => handheld.parentElement.style.setProperty("--spill", cart.palette?.glow ?? "var(--slot-glow)");
 function spill(cart) {
   if (reduced()) return;
-  handheld.parentElement.style.setProperty("--spill", cart.palette?.glow ?? "var(--slot-glow)");
+  colour(cart);
   for (const el of spills) {
     const grow = el.className === "spill" ? { transform: ["scale(0.35)", "scale(1)", "scale(1.06)"] } : {};
     el.animate({ opacity: [0, 1, 0], ...grow }, { duration: 760, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" });
   }
+}
+
+// Then it runs through the circuits, away from the slot, and into the screen.
+// Resolves as it gets there.
+const circuits = make("div", { className: "circuits" }, make("i"));
+handheld.querySelector(".spill-shell").after(circuits);
+async function energize() {
+  if (reduced()) return;
+  const RUN = 400;
+  circuits.animate({ opacity: [0.99, 0.99, 0], offset: [0, 0.5, 1] }, { duration: RUN * 2 });
+  circuits.firstChild.animate({ scale: [0.12, 1] }, { duration: RUN, easing: "cubic-bezier(0.35, 0.2, 0.6, 1)", fill: "forwards" });
+  await wait(RUN * 0.85);
+  screen.animate({ opacity: [0, 0.95, 0], offset: [0, 0.2, 1] }, { duration: 520, easing: "ease-out", pseudoElement: "::after" });
+  await wait(70);
 }
 
 // Into the hollow in the footer: it's pressed home, a light runs round it from the slot
@@ -195,6 +210,7 @@ async function plug(cart, { push = true } = {}) {
   pick(carts.indexOf(cart));
   current = cart;
   palette(cart)?.catch(() => {});
+  colour(cart); // so that its light can be drawn ahead of time (.circuits)
   handheld.classList.add("spilling");
   handheld.classList.remove("ready", "calling");
   cart.el.classList.add("away");
@@ -260,6 +276,7 @@ async function openHere(cart, from, source) {
   current = cart;
   opener = from;
   palette(cart)?.catch(() => {});
+  colour(cart);
   handheld.classList.add("spilling");
   await turner.settle();
   const { top, bottom } = document.querySelector(`.rail-${mode}`)?.getBoundingClientRect() ?? handheld.getBoundingClientRect();
@@ -273,9 +290,10 @@ async function openHere(cart, from, source) {
 }
 
 async function start(cart, push) {
-  boot(cart);
   if (push) history.pushState({ cartridge: true }, "", `#${slug(cart.project)}`);
-  const started = wait(420);
+  await energize();
+  boot(cart);
+  const started = wait(330);
   // the page is laid out and its picture decoded behind the loading bar, so that
   // nothing but movement is left to do once the camera sets off
   const ready = fill(cart);
@@ -530,6 +548,7 @@ function fit() {
   title.style.display = "inline-block";
   $("world-title").parentElement.style.setProperty("--wide", (title.offsetWidth / 100).toFixed(3));
   title.style.fontSize = title.style.display = "";
+  window.litTitles?.placeHalos();
 }
 document.fonts.ready.then(() => world.open && fit());
 
@@ -587,12 +606,15 @@ async function fill(cart) {
     picture = pictures[0];
   }
   $("world-title").replaceChildren(make("span", { textContent: heading }));
+  window.litTitles?.split($("world-title"));
   if (world.open) fit();
   const [colours] = await Promise.race([
     Promise.all([palette(cart)?.catch(() => null), ...[...place.querySelectorAll(".laptop:first-child img"), picture].map((img) => img?.decode().catch(() => {}))]),
     new Promise((done) => setTimeout(() => done([cart.palette]), 1500)),
   ]);
   if (current !== cart) return;
+  if (colours?.glow) world.style.setProperty("--flash", colours.glow);
+  else world.style.removeProperty("--flash");
   world.classList.toggle("soon", !!project.soon);
   world.classList.toggle("on-laptop", onLaptop(cart));
   place.style.setProperty("--mid", colours?.mid ?? 0.5);

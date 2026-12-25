@@ -473,6 +473,61 @@ html,
   background: radial-gradient(70% 110% at 50% 10%, var(--spill, transparent), transparent);
 }
 
+/* The light running through its circuits when a cartridge goes in (main.js): it grows out of
+   the slot, and a mask leaves it only where the picture has its circuit lines */
+.circuits {
+  --core: rgb(255, 255, 255);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* white wouldn't show on the light board */
+.light-theme .circuits {
+  --core: color-mix(in srgb, var(--spill) 72%, rgb(8, 16, 90));
+}
+
+.spilling .circuits {
+  opacity: 0.002; /* drawn already, so that nothing has to wait for it when the light sets off */
+  will-change: opacity;
+  -webkit-mask: url("/images/cartridges/circuits.webp") center / 100% 100% no-repeat;
+  mask: url("/images/cartridges/circuits.webp") center / 100% 100% no-repeat;
+}
+
+.spilling .circuits i {
+  will-change: scale;
+}
+
+.circuits i {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  width: 126%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--spill) 75%, transparent) 50%,
+    var(--spill) 70%,
+    var(--core) 80%,
+    var(--core) 86%,
+    transparent
+  );
+}
+
+/* and it ends in the screen */
+.handheld-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(130% 150% at 0 88%, rgb(255, 255, 255), var(--spill) 40%, color-mix(in srgb, var(--spill) 35%, transparent));
+}
+
 /* the light behind it as it turns over to the other theme (app.js) */
 .burst {
   position: absolute;
@@ -1067,12 +1122,14 @@ html,
 }
 
 .world h2 {
+  /* its letters light up in the project's colour once its page has all but arrived (content.css) */
+  --power: calc(var(--wait, 0ms) + 0.2s);
+  isolation: isolate;
   grid-area: title;
   outline: none;
   /* room for the tails of letters like p, which the picture then slides up under */
   margin: 0 0 calc(var(--size) * -0.38);
   padding-bottom: calc(var(--size) * 0.18);
-  overflow: hidden;
   font-size: var(--size);
   font-weight: 700;
   line-height: 0.98;
@@ -1081,7 +1138,7 @@ html,
   color: inherit;
 }
 
-.world h2 span {
+.world h2 > span {
   display: inline-block;
   /* the tight spacing would otherwise leave the last letter outside its box */
   padding-right: 0.055em;
@@ -1242,13 +1299,7 @@ html,
   outline-offset: 3px;
 }
 
-/* arriving: the title rises out of its line and the picture leans back into place */
-@keyframes title-rise {
-  from {
-    transform: translateY(105%);
-  }
-}
-
+/* arriving: the title lights up and the picture leans back into place */
 @keyframes picture-rise {
   from {
     opacity: 0;
@@ -1261,10 +1312,6 @@ html,
     opacity: 0;
     transform: translateY(2rem);
   }
-}
-
-.world.arriving h2 span {
-  animation: title-rise 0.8s var(--ease-spring) var(--wait, 0ms) backwards;
 }
 
 .world.arriving .world-picture {

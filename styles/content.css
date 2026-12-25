@@ -102,11 +102,11 @@
 
 /* The letters get their power from the console: they start out unlit and come on one after
    another. app.js splits it up, and lights them again when they're touched. */
-:is(.hero-title, .show) .letter {
+:is(.hero-title, .show, .world.arriving) .letter {
   animation: letter-on 0.9s var(--ease-out) calc(var(--power, 0.2s) + var(--n) * 48ms) backwards;
 }
 
-:is(.hero-title, .show) .halos i {
+:is(.hero-title, .show, .world.arriving) .halos i {
   animation: letter-glow 1.1s var(--ease-out) calc(var(--power, 0.2s) + var(--n) * 48ms) backwards;
 }
 
@@ -144,7 +144,7 @@
 }
 
 /* (whatever the headings say about the spans in them) */
-:is(.hero-title, .subheading, footer .message-text) .letters-of {
+:is(.hero-title, .subheading, footer .message-text, .world h2) .letters-of {
   display: inline-block;
   margin: 0;
 }

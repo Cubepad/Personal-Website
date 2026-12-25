@@ -256,16 +256,21 @@
      They run on the console's power: their letters light up one after another as it's switched
      on or the section comes in (content.css). After that, pressing anywhere sends a charge
      through them, and a letter the mouse touches lights up and slowly fades. */
-  const titles = [...document.querySelectorAll(".hero-title, .subheading, .message-text")];
+  const titles = new Set();
   // Each letter's light is a blurred copy of it. They're in a layer of their own: anything put
   // inside or between the letters themselves would undo their kerning
   const halos = new Map();
   const placeHalos = () => {
     for (const [letter, halo] of halos) {
+      if (!letter.isConnected) {
+        halos.delete(letter); // another project's title has taken its place
+        continue;
+      }
       halo.style.left = `${letter.offsetLeft / parseFloat(getComputedStyle(letter).fontSize)}em`; // still right at any size
     }
   };
-  for (const title of titles) {
+  function split(title) {
+    titles.add(title);
     title.setAttribute("aria-label", title.textContent.replace(/\s+/g, " ").trim());
     let n = 0;
     const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
@@ -287,6 +292,7 @@
         for (const el of [letter, halo]) el.style.setProperty("--n", n);
         n++;
         halos.set(letter, halo);
+        letter.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && !motionReduced() && light(letter));
         letters.append(letter);
         layer.append(halo);
       }
@@ -294,21 +300,23 @@
       text.replaceWith(/^\s/.test(text.data) ? " " : "", letters, /\s$/.test(text.data) ? " " : "");
     }
   }
+  // carries on from however lit the letter already is, and ends at its own colour
+  function light(letter, delay = 0) {
+    const timing = { duration: 950, delay, easing: "ease-out" };
+    letter.animate?.([{}, { color: "var(--flash)", offset: 0.1 }, { color: "var(--flash)", offset: 0.25 }, {}], timing);
+    halos.get(letter).animate?.([{}, { opacity: "var(--glow-peak)", offset: 0.1 }, {}], timing);
+  }
+  document.querySelectorAll(".hero-title, .subheading, .message-text").forEach(split);
   placeHalos();
   document.fonts?.ready.then(placeHalos);
+  window.litTitles = { split, placeHalos }; // for the project pages (cartridges/main.js)
   if (Element.prototype.animate) {
     const SPEED = 1.5; // px the charge travels per ms
 
-    // carries on from however lit the letter already is, and ends at its own colour
-    function light(letter, delay = 0) {
-      const timing = { duration: 950, delay, easing: "ease-out" };
-      letter.animate([{}, { color: "var(--flash)", offset: 0.1 }, { color: "var(--flash)", offset: 0.25 }, {}], timing);
-      halos.get(letter).animate([{}, { opacity: "var(--glow-peak)", offset: 0.1 }, {}], timing);
-    }
-
     function charge(x, y) {
-      const reached = [];
+      const reached = [], open = document.querySelector("dialog[open]");
       for (const title of titles) {
+        if (open && !open.contains(title)) continue; // out of sight behind a project's page
         const { top, bottom } = title.getBoundingClientRect();
         if (bottom < 0 || top > innerHeight || title.closest(".hidden:not(.show)")) continue;
         for (const letter of title.querySelectorAll(".letter")) {
@@ -319,7 +327,7 @@
       for (const [letter, delay] of reached) light(letter, delay);
     }
 
-    const ignore = (e) => motionReduced() || e.target.closest(".header, dialog");
+    const ignore = (e) => motionReduced() || e.target.closest(".header, dialog :is(a, button)");
     document.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "touch" && !e.button && !ignore(e)) charge(e.clientX, e.clientY);
     });
@@ -327,9 +335,6 @@
     document.addEventListener("click", (e) => {
       if (e.pointerType === "touch" && !ignore(e)) charge(e.clientX, e.clientY);
     });
-    for (const letter of document.querySelectorAll(".letter")) {
-      letter.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && !motionReduced() && light(letter));
-    }
   }
 
   // iOS Safari only applies :active (press feedback) when a touch listener exists

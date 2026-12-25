@@ -141,6 +141,51 @@ html,
   z-index: 2;
 }
 
+/* the key that takes the console apart: above its round end, clear of the slot */
+.electronics .take-apart.top-key {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  right: calc(50% - var(--console) / 2);
+  bottom: calc(100% + 0.25rem);
+  z-index: 3;
+  white-space: nowrap;
+}
+
+.electronics .take-apart.top-key[hidden] {
+  display: none;
+}
+
+.take-apart path {
+  transition: translate 0.35s var(--ease-out);
+}
+
+.take-apart path:first-child {
+  translate: 0 1px;
+}
+
+.apart .take-apart path:first-child {
+  translate: 0 -2px;
+}
+
+.apart .take-apart path:last-child {
+  translate: 0 2px;
+}
+
+.take-apart.loading svg {
+  animation: waiting 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes waiting {
+  to {
+    opacity: 0.3;
+  }
+}
+
 .mover {
   position: relative;
   z-index: 2;
@@ -1002,6 +1047,8 @@ html,
   padding: 0;
   border: 0;
   overflow: hidden;
+  /* not even the browser itself may scroll it, towards the cartridge waiting beside it (.peek) */
+  overflow: clip;
   background: none;
   color: var(--screen-ink);
   transform-origin: 50% 50%;

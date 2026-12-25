@@ -182,7 +182,44 @@ let busy = false;
 let current = null; // the cartridge in the console
 
 // dragging the console itself turns it round
-const turner = turnable({ handheld, screen, reduced, allowed: () => !busy && !current });
+const turner = turnable({ handheld, screen, reduced, allowed: () => !busy && !current, onApart: apartNow });
+
+/* ---------- Taking the console apart ---------- */
+const splitter = $("take-apart");
+function apartNow(open) {
+  hero.classList.toggle("apart", open);
+  splitter.querySelector("span").textContent = open ? "Put it together" : "Take it apart";
+}
+async function takeApart() {
+  if (busy || current) return;
+  const slow = setTimeout(() => splitter.classList.add("loading"), 150); // the model may have to be downloaded first
+  const could = await turner.takeApart();
+  clearTimeout(slow);
+  splitter.classList.remove("loading");
+  if (turner.apart) say("The console is in pieces. The left and right arrow keys turn it.");
+  if (could) return;
+  splitter.hidden = true;
+  say("This device can’t show the console in 3D.");
+}
+// clicked shut, and the power comes back on
+async function putTogether() {
+  await turner.together();
+  if (busy || current || turner.apart || reduced()) return;
+  say("The console is in one piece again.");
+  if (matchMedia("(pointer: coarse)").matches) navigator.vibrate?.(12);
+  handheld.parentElement.style.setProperty("--spill", "var(--slot-glow)");
+  handheld.classList.add("spilling");
+  const frames = [1, 0.985, 1].map((s) => ({ transform: `scale(${s})` }));
+  handheld.animate(frames, { duration: 260, easing: "ease-out", composite: "add" });
+  await energize();
+  setTimeout(() => busy || current || handheld.classList.remove("spilling"), 900);
+}
+splitter.addEventListener("click", () => (turner.apart ? putTogether() : takeApart()));
+splitter.addEventListener("keydown", (e) => {
+  const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (way && turner.apart) e.preventDefault(), turner.look(way);
+});
+addEventListener("keydown", (e) => e.key === "Escape" && turner.apart && !menuOpen() && putTogether());
 
 // scrolls by this much, and waits until the page has stopped
 async function scrollAndWait(by) {
@@ -350,6 +387,7 @@ async function eject() {
   closeGame();
   document.title = pageTitle;
   const cart = current;
+  hide(true); // it may still have been hinting that the page can be swiped
   await covered(false);
   root.style.overflow = document.body.style.paddingRight = "";
   if (!opener) {
@@ -414,7 +452,9 @@ const RISE = [{ opacity: 0, transform: "translateY(2rem)" }, { opacity: 1, trans
 function open() {
   world.classList.add("waiting");
   hero.classList.add("still"); // keeps the hero as one picture for the graphics card to scale
+  hide(true);
   world.showModal();
+  world.scrollLeft = 0; // for browsers without overflow: clip
   fit();
   page.scrollTop = 0;
   $("world-title").focus({ preventScroll: true });
@@ -657,6 +697,7 @@ world.addEventListener("keydown", (e) => e.key === "Escape" && (e.preventDefault
 /* ---------- Swiping to the next project (touch screens) ----------
    The page follows the finger, and the cartridge that's next comes in beside it. */
 const peek = $("peek");
+peek.inert = true; // only a picture: opening the page mustn't put the focus on it
 let swipe = null;
 const beside = (way) => carts[(carts.indexOf(current) + way + carts.length) % carts.length];
 // where the next cartridge is once the page has been pushed dx to the side: just past the
@@ -671,9 +712,9 @@ function bring(way) {
   if (peek.cart !== cart) peek.replaceChildren(copy(cart)), (peek.cart = cart);
   peek.classList.add("on");
 }
-function hide() {
+function hide(now) {
   peek.classList.remove("on");
-  peek.getAnimations().forEach((a) => a.playState === "finished" && a.cancel());
+  peek.getAnimations().forEach((a) => (now || a.playState === "finished") && a.cancel());
 }
 function glance(way, to, from) {
   peek.style.transform = peekAt(way, to);
@@ -868,6 +909,7 @@ const route = travel({
   rails: ["about", "skills", "contact"].map((name) => ({ name, el: document.querySelector(`.rail-${name}`) })),
   inner: [{ name: "skills", el: $("skills"), after: "about" }],
   onArrive(name) {
+    if (name !== "home") turner.together(500);
     section()?.leave();
     mode = name;
     if (!busy && !current) rest();

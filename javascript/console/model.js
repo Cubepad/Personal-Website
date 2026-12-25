@@ -99,6 +99,17 @@ const slab = (shape, depth, bevel = 0, segments = 5) => {
   return g;
 };
 
+// One half of the shell: what crosses the seam ends there, and what's past it shrinks to nothing
+function half(whole, front) {
+  const g = whole.clone(), p = g.attributes.position, side = front ? 1 : -1;
+  for (let i = 0; i < p.count; i += 3) {
+    const corners = [i, i + 1, i + 2];
+    if (corners.every((c) => p.getZ(c) * side <= 0)) corners.forEach((c) => p.setXYZ(c, 0, 0, 0));
+    else corners.forEach((c) => p.setZ(c, side * Math.max(p.getZ(c) * side, 0)));
+  }
+  return g;
+}
+
 // flat shape whose texture covers its bounding box
 function picture(shape, w, h) {
   const g = new ShapeGeometry(shape, 24);
@@ -153,6 +164,22 @@ const board = ([base, copper, pad]) => (g, w, h) => {
   }
 };
 
+/* ---------- Taking it apart ----------
+   How far each layer comes out, towards the front (z) and up (y), and when: from and to are
+   parts of the whole movement. What's on the outside leaves first, so nothing passes
+   through anything else. */
+const LAYERS = {
+  screws: { z: -2.15, from: 0, to: 0.5 },
+  back: { z: -1.45, from: 0.16, to: 0.72 },
+  battery: { z: -0.72, from: 0.36, to: 0.9 },
+  keys: { z: 2.5, from: 0.1, to: 0.6 },
+  screen: { z: 1.85, from: 0.2, to: 0.76 },
+  front: { z: 1.1, from: 0.32, to: 0.9 },
+  slot: { y: 0.42, from: 0.44, to: 1 },
+  power: { y: 0.34, from: 0.5, to: 1 },
+};
+const glide = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+
 /* ---------- Assembly ---------- */
 export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   const L = LAYOUTS[layoutName];
@@ -165,6 +192,7 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   const painted = [];
   const paint = (name, material) => (painted.push([material, name]), material);
   const F = FINISHES.dark;
+  let finish = F;
 
   const std = (color, roughness = 0.4, metalness = 0, more = {}) =>
     new MeshStandardMaterial({ color, roughness, metalness, ...more });
@@ -173,6 +201,12 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
     m.position.set(x, y, z);
     parent.add(m);
     return m;
+  };
+  // which layer something belongs to; what's in none stays where it is, like the board
+  const layers = Object.fromEntries(Object.keys(LAYERS).map((name) => [name, []]));
+  const layer = (name, ...objects) => {
+    for (const o of objects) layers[name].push({ o, y: o.position.y, z: o.position.z });
+    return objects[0];
   };
 
   // --- shell: back faces first, then the tinted front, then its reflections
@@ -186,19 +220,24 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   const DstAlphaFactor = 206; // three.js has it, but the cut-down copy here doesn't name it
   const gloss = { ...clear, blending: CustomBlending, blendSrc: DstAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
   const shellShine = std(0x000000, 0.12, 0, gloss);
-  add(chassis, shellShape, shellBack).renderOrder = 1;
-  const body = add(chassis, shellShape, shellFront);
-  body.renderOrder = 2;
-  add(chassis, shellShape, shellShine).renderOrder = 3;
+  const halves = [half(shellShape, false), half(shellShape, true)].map((g) => [shellBack, shellFront, shellShine].map((m) => add(chassis, g, m)));
+  shellShape.dispose();
+  layer("back", ...halves[0]);
+  layer("front", ...halves[1]);
+  const body = halves[1][1];
+  // Closed, it's drawn as one shell. In two, the half that's further away has to come first
+  const stack = (nearest) =>
+    halves.forEach((parts, h) => parts.forEach((m, i) => (m.renderOrder = 1 + i + (nearest === undefined ? 0 : h === nearest ? 0.5 : -3))));
+  stack();
 
   // seam where the two halves meet
   const ring = dShape(-0.012);
   ring.holes.push(dShape(0.03, Path));
-  add(chassis, slab(ring, 0.03), paint("seam", std(F.seam, 0.4)), 0, 0, -0.015);
+  layer("back", add(chassis, slab(ring, 0.03), paint("seam", std(F.seam, 0.4)), 0, 0, -0.015));
 
   // --- circuit board and parts
   const art = { dark: drawn(1536, 785, board(FINISHES.dark.board)), light: drawn(1536, 785, board(FINISHES.light.board)) };
-  const printed = std(0xffffff, 0.45, 0, { map: art.dark });
+  const printed = std(0xffffff, 0.45, 0, { map: art.dark, emissive: 0xffffff, emissiveMap: art.dark, emissiveIntensity: 0 });
   const pcbShape = dShape(0.22);
   const pcbArt = picture(pcbShape, WIDTH, HEIGHT);
   add(chassis, slab(pcbShape, 0.05), paint("edge", std(F.edge, 0.6)), 0, 0, -0.03);
@@ -217,19 +256,31 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   for (let i = 0; i < 7; i++) part(0.1, 0.06, 0.05, i % 2 ? pale : steel, -0.7 + i * 0.2, -0.93);
   for (let i = 0; i < 5; i++) part(0.06, 0.1, 0.05, pale, 1.95, -0.36 + i * 0.16);
 
+  // under the screen, for when it's taken apart: the processor and its memory
+  part(0.62, 0.62, 0.08, chip, -0.25, 0.05);
+  part(0.44, 0.44, 0.1, steel, -0.25, 0.05);
+  for (let i = 0; i < 2; i++) part(0.3, 0.42, 0.06, chip, 0.42, 0.33 - i * 0.56);
+  for (let i = 0; i < 5; i++) part(0.09, 0.06, 0.05, i % 2 ? pale : steel, -0.55 + i * 0.15, -0.42);
+
   // the back shows the battery, the ESP32 module and the screws
   const battery = add(chassis, slab(roundRect(1.7, 1.25, 0.08), 0.1, 0.03), paint("battery", std(F.battery, 0.35, 0.55)), -0.85, 0, -0.21);
-  battery.renderOrder = 0;
+  layer("battery", battery);
   part(0.95, 0.74, 0.05, chip, 1.0, 0.24, true);
   part(0.66, 0.6, 0.11, steel, 0.9, 0.24, true);
   for (let i = 0; i < 6; i++) part(0.09, 0.06, 0.05, i % 2 ? pale : steel, 0.5 + i * 0.2, -0.45, true);
+  const threads = []; // only there once they're on their way out
   for (const [x, y] of [[-1.98, 0.88], [-1.98, -0.88], [1.42, 0.86], [1.42, -0.86]]) {
     const screw = add(chassis, new CylinderGeometry(0.065, 0.065, 0.03, 24), steel, x, y, -FRONT);
     screw.rotation.x = Math.PI / 2;
+    const thread = add(chassis, new CylinderGeometry(0.03, 0.03, 0.3, 12), steel, x, y, -FRONT + 0.15);
+    thread.rotation.x = Math.PI / 2;
+    thread.visible = false;
+    layer("screws", screw, thread);
+    threads.push(thread);
   }
 
   // power button on the edge, USB port on the other
-  add(chassis, slab(roundRect(0.4, 0.14, 0.07), 0.05, 0.02), paint("side", std(F.side, 0.35)), -1.2, HEIGHT / 2 - 0.03, 0).rotation.x = -Math.PI / 2;
+  layer("power", add(chassis, slab(roundRect(0.4, 0.14, 0.07), 0.05, 0.02), paint("side", std(F.side, 0.35)), -1.2, HEIGHT / 2 - 0.03, 0)).rotation.x = -Math.PI / 2;
   add(chassis, new BoxGeometry(0.34, 0.05, 0.12), chip, 0, -HEIGHT / 2 + 0.01, 0);
 
   // --- screen
@@ -238,6 +289,7 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   face.position.set(sx, sy, FRONT);
   face.scale.setScalar(ss);
   group.add(face);
+  layer("screen", face);
   add(face, slab(roundRect(2.12, 1.66, 0.17), 0.01, 0.025), paint("bezel", std(F.bezel, 0.22)), 0, 0, -0.01);
 
   const screenTexture = new CanvasTexture(screenCanvas);
@@ -267,6 +319,11 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   const profile = [[0, 0.1], [0.17, 0.1], [0.2, 0.09], [0.222, 0.068], [0.23, 0.035], [0.23, -0.16]].reverse().map(([x, y]) => new Vector2(x, y));
   const puck = new LatheGeometry(profile, 48);
   puck.rotateX(Math.PI / 2);
+  // where the screen was: hidden behind it until it comes out
+  const frame = roundRect(2.08, 1.62, 0.16);
+  frame.holes.push(roundRect(1.96, 1.5, 0.12));
+  layer("front", add(group, slab(frame, 0.004), well, sx, sy, FRONT - 0.002));
+
   const hits = [];
   const target = (name, geometry, parent, x, y) => {
     const m = add(parent, geometry, new MeshBasicMaterial(), x, y, FRONT + 0.06);
@@ -275,10 +332,11 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
     hits.push(m);
   };
   const round = (name, [x, y], material, ink) => {
-    add(group, new CylinderGeometry(0.262, 0.262, 0.012, 48), well, x, y, FRONT).rotation.x = Math.PI / 2;
+    layer("front", add(group, new CylinderGeometry(0.262, 0.262, 0.012, 48), well, x, y, FRONT)).rotation.x = Math.PI / 2;
     const key = new Group();
     key.position.set(x, y, FRONT);
     group.add(key);
+    layer("keys", key);
     add(key, puck, material);
     add(key, new ShapeGeometry(roundRect(0.26, 0.26, 0.02)), letter(name.toUpperCase(), ink), 0, 0, 0.103).geometry =
       picture(roundRect(0.26, 0.26, 0.02), 0.26, 0.26);
@@ -291,11 +349,12 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   const b = round("b", L.b, second, "inkB");
 
   const [dx, dy, ds] = L.dpad;
-  add(group, slab(plus(0.455, 0.175, 0.09), 0.008), well, dx, dy, FRONT - 0.002);
+  layer("front", add(group, slab(plus(0.455, 0.175, 0.09), 0.008), well, dx, dy, FRONT - 0.002));
   const dpad = new Group();
   dpad.position.set(dx, dy, FRONT);
   dpad.scale.setScalar(ds);
   group.add(dpad);
+  layer("keys", dpad);
   add(dpad, slab(plus(0.42, 0.14, 0.07), 0.12, 0.035), main, 0, 0, -0.1);
   const arrow = new Shape();
   arrow.moveTo(0.055, 0);
@@ -310,11 +369,12 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
 
   // speaker slots and power light
   for (let i = -1; i <= 1; i++) {
-    add(group, slab(roundRect(0.05, 0.2, 0.025), 0.006), well, L.grille[0] + i * 0.13, L.grille[1], FRONT);
+    layer("front", add(group, slab(roundRect(0.05, 0.2, 0.025), 0.006), well, L.grille[0] + i * 0.13, L.grille[1], FRONT));
   }
   const led = new MeshBasicMaterial({ color: 0x9fc0ff });
   const lamp = add(group, new CylinderGeometry(0.032, 0.032, 0.02, 20), led, L.led[0], L.led[1], FRONT);
   lamp.rotation.x = Math.PI / 2;
+  layer("front", lamp);
 
   screen.name = "screen";
   body.name = "body";
@@ -322,10 +382,32 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   return {
     group, layout: L, a, b, dpad, led, screenTexture, reflecting: { glare, shellShine, shellFront, printed },
     targets: [...hits, screen, body],
+    layer,
+    // how far apart it is: 0 is closed, 1 all the way
+    spread(t) {
+      for (const name in LAYERS) {
+        const { y = 0, z = 0, from, to } = LAYERS[name];
+        const out = glide(Math.min(Math.max((t - from) / (to - from), 0), 1));
+        for (const part of layers[name]) {
+          part.o.position.y = part.y + y * out;
+          part.o.position.z = part.z + z * out;
+        }
+      }
+      for (const thread of threads) thread.visible = t > 0;
+      // clearer once it's open, to see what's behind it
+      const open = glide(t);
+      shellBack.opacity = finish.back * (1 - 0.35 * open);
+      shellFront.opacity = finish.front * (1 - 0.2 * open);
+      // the front half gets its blue from the back one, and has to have some of its own without it
+      shellFront.color.set(finish.shellFront).lerp(shellBack.color, 0.75 * open);
+      printed.emissiveIntensity = finish === FINISHES.light ? 0 : 0.75 * open; // its circuits light up in the dark
+    },
+    // which half of the shell is nearer: 1 the front, 0 the back, undefined while it's closed
+    stack,
     setLight(isLight) {
-      const finish = isLight ? FINISHES.light : FINISHES.dark;
+      finish = isLight ? FINISHES.light : FINISHES.dark;
       for (const [material, name] of painted) material.color.set(finish[name]);
-      printed.map = isLight ? art.light : art.dark;
+      printed.map = printed.emissiveMap = isLight ? art.light : art.dark;
       shellBack.opacity = finish.back;
       shellFront.opacity = finish.front;
     },

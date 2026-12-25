@@ -5,21 +5,26 @@
 // has settled facing the front. The model is downloaded when a mouse first moves, so
 // that it's there for the change of theme as well. Until it arrives, and on
 // devices without one or that can't draw it, the picture itself tilts instead.
+//
+// The model can also be taken apart. It then stays in the picture's place, to be turned and
+// looked at from every side, and is only drawn when something about it changes.
 const REST = 0.13; // how far back the picture leans, in radians
 const FRAME = { w: 4.66, h: 2.62, y: 0.1, far: 14 }; // what the picture shows, in model units
 const SPILL = { w: 1.36, h: 1.7 }; // the canvas is this much larger, so a turning corner isn't cut off (.handheld-3d)
 const TURN = Math.PI * 2;
+const VIEW = { yaw: 0.72, pitch: 0.2 }; // how it's turned when it has come apart
 // How much its parts reflect, facing the front and turned away. Facing the front it looks like
 // the picture, which has no reflection on its screen. Turned away they're kept low, or a lamp
 // sweeping past would light it all up for a moment
 const REFLECT = { glare: [0, 0.08], shellShine: [1, 0.04], shellFront: [1, 0.12], printed: [1, 0.5] };
 
-export function turnable({ handheld, screen, reduced, allowed }) {
+export function turnable({ handheld, screen, reduced, allowed, onApart }) {
   const light = () => document.body.classList.contains("light-theme");
   const yaw = { x: 0, v: 0, to: 0 }, pitch = { x: 0, v: 0, to: 0 };
   let grab = null, running = false, last = 0, landing = 0;
   let model = null; // the 3D version, once it's ready
   let loading = null, failed = false;
+  let apart = null; // while it isn't in one piece: { open, t, move }
   let blend = 1; // 0: where the tilted picture was, 1: where the model should be
 
   const load = () => (loading ??= build(handheld, screen).then((m) => (model = m)).catch(() => (failed = true)));
@@ -28,6 +33,7 @@ export function turnable({ handheld, screen, reduced, allowed }) {
     if (!running) return;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+    if (apart) return pieces(now, dt);
     if (!grab) {
       for (const s of [yaw, pitch]) {
         if (reduced()) (s.x = s.to), (s.v = 0);
@@ -61,6 +67,92 @@ export function turnable({ handheld, screen, reduced, allowed }) {
     }
     handheld.style.transform = `perspective(${handheld.offsetWidth * 2.2}px) rotateX(${-lean(pitch.x, 0.35)}rad) rotateY(${lean(yaw.x, 0.5)}rad)`;
   }
+
+  /* ---------- In pieces ---------- */
+  const smooth = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+  function pieces(now, dt) {
+    const { move } = apart;
+    if (move) {
+      const t = move.ms ? Math.min(Math.max((now - move.start) / move.ms, 0), 1) : 1;
+      apart.t = move.from + (move.to - move.from) * t;
+      if (!grab) {
+        yaw.x = move.yaw + (yaw.to - move.yaw) * smooth(t);
+        pitch.x = move.pitch + (pitch.to - move.pitch) * smooth(t);
+      }
+      if (t === 1) {
+        apart.move = null;
+        if (!apart.open) {
+          apart = null;
+          model.spread(0);
+          stop();
+          return move.done();
+        }
+        move.done();
+      }
+    } else if (!grab) {
+      // let go of, it runs on for a little and stays the way it's left
+      yaw.x += yaw.v * dt;
+      yaw.v *= Math.exp(-4.5 * dt);
+    }
+    const more = !!apart.move || !!grab || Math.abs(yaw.v) > 0.03;
+    model.spread(apart.t);
+    model.render(yaw.x, pitch.x, more ? dt : 0);
+    if (more) requestAnimationFrame(frame);
+    else (running = false), (yaw.v = 0);
+  }
+  function travel(open, ms) {
+    apart.move?.done();
+    apart.open = open;
+    const round = Math.round(yaw.x / TURN) * TURN;
+    yaw.to = open ? round + VIEW.yaw : round;
+    pitch.to = open ? VIEW.pitch : 0;
+    yaw.v = 0;
+    onApart(open);
+    return new Promise((done) => {
+      apart.move = { start: performance.now(), ms: reduced() ? 0 : ms, from: apart.t, to: open ? 1 : 0, yaw: yaw.x, pitch: pitch.x, done };
+      start();
+    });
+  }
+  async function takeApart() {
+    await load();
+    if (!model) return false;
+    for (let i = 0; running && !grab && i < 60; i++) await new Promise((next) => setTimeout(next, 30)); // still turning
+    if (!allowed() || apart?.open) return true;
+    if (!apart) {
+      if (running) stop();
+      grab = null;
+      model.dress(light());
+      model.render(0, 0, 0);
+      takeOver();
+      apart = { open: true, t: 0, move: null };
+    }
+    await travel(true, 1500);
+    return true;
+  }
+  const together = (ms = 1050) => (apart?.open ? travel(false, ms) : Promise.resolve());
+  // drawn again where it stands: its colours, its screen or its size are different
+  const redraw = () => {
+    if (!apart) return;
+    model.dress(light());
+    model.spread(apart.t);
+    model.render(yaw.x, pitch.x, 0);
+  };
+  let wasLight = light();
+  new MutationObserver(() => {
+    if (wasLight === light()) return;
+    wasLight = light();
+    if (!apart) return;
+    redraw();
+    if (!apart.open || reduced()) return;
+    // the whole of it goes round once, as the console does when it's in one piece
+    apart.move?.done();
+    yaw.to = Math.round(yaw.x / TURN) * TURN + TURN + VIEW.yaw;
+    pitch.to = VIEW.pitch;
+    apart.move = { start: performance.now(), ms: 1100, from: apart.t, to: 1, yaw: yaw.x, pitch: pitch.x, done() {} };
+    start();
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(redraw).observe(screen, { childList: true });
+  new ResizeObserver(redraw).observe(handheld);
 
   function start() {
     if (running) return;
@@ -100,6 +192,7 @@ export function turnable({ handheld, screen, reduced, allowed }) {
   };
   for (const el of [handheld, document.getElementById("theme_btn")]) el?.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && load());
   document.getElementById("theme_btn")?.addEventListener("focus", () => desktop.matches && !reduced() && load()); // by keyboard
+  handheld.addEventListener("dragstart", (e) => e.preventDefault()); // grabbed by a picture on its screen, that would be dragged off instead
   handheld.addEventListener("pointerdown", (e) => {
     if (e.button || grab || !allowed() || e.target.closest("button")) return;
     load();
@@ -125,6 +218,7 @@ export function turnable({ handheld, screen, reduced, allowed }) {
     grab = null;
     handheld.classList.remove("held");
     if (!live) return;
+    if (apart) return void (yaw.v = reduced() || e.timeStamp - time > 80 ? 0 : Math.min(Math.max(v, -9), 9));
     // a throw carries it all the way round, then it swings back to face you
     const speed = reduced() || e.timeStamp - time > 80 ? 0 : Math.min(Math.max(v, -16), 16);
     yaw.to = Math.round((yaw.x + speed * 0.3) / TURN) * TURN;
@@ -146,7 +240,7 @@ export function turnable({ handheld, screen, reduced, allowed }) {
   /* The theme is changing: once round, with its shell changed while its back is turned.
      Called before the change. Returns what sets it off, or nothing if that's for the picture to do. */
   handheld.swap = () => {
-    if (!model || model.slow || running || grab || reduced() || !allowed()) return;
+    if (!model || model.slow || running || apart || grab || reduced() || !allowed()) return;
     let shell = light();
     const next = picture(!shell);
     running = true;
@@ -170,11 +264,22 @@ export function turnable({ handheld, screen, reduced, allowed }) {
   };
 
   return {
+    takeApart,
+    together,
+    get apart() {
+      return !!apart?.open;
+    },
+    // looking round it with the keyboard
+    look(way) {
+      if (!apart?.open || apart.move) return;
+      yaw.v = way * 3.2;
+      start();
+    },
     // once all the way round; without the 3D version, a wobble
     async spin() {
-      if (reduced() || !allowed()) return;
+      if (reduced() || !allowed() || apart) return;
       await Promise.race([load(), new Promise((next) => setTimeout(next, 1500))]);
-      if (grab || running || !allowed()) return;
+      if (grab || running || apart || !allowed()) return;
       if (model && !model.slow) yaw.to = TURN;
       yaw.v = 9;
       start();
@@ -183,6 +288,10 @@ export function turnable({ handheld, screen, reduced, allowed }) {
     async settle() {
       grab = null;
       handheld.classList.remove("held");
+      if (apart) return void (await (apart.open ? together(620) : new Promise((done) => {
+        const { move } = apart, { done: before } = move;
+        move.done = () => (before(), done());
+      })));
       if (!running) return;
       yaw.to = Math.round(yaw.x / TURN) * TURN;
       const until = performance.now() + (reduced() ? 0 : 450);
@@ -255,6 +364,7 @@ async function build(handheld, screen) {
     m.position.set(0, y, z - d / 2 + 0.03);
     m.renderOrder = 5;
     model.group.add(m);
+    model.layer("slot", m);
     return m.material;
   };
   const opening = block(1.24, 0.3, 0.12, 0.05, 1.1, 0.08);
@@ -344,8 +454,16 @@ async function build(handheld, screen) {
   }
   handheld.append(canvas);
 
+  let spread = 0;
   return {
     slow: false,
+    spread(t) {
+      model.spread((spread = t));
+      // further back, and lower, so that all of it fits
+      const far = Math.min(1, t * 1.4), away = far * far * (3 - 2 * far);
+      model.group.scale.setScalar(1 - 0.28 * away);
+      model.group.position.y = -0.04 * away;
+    },
     // drawn with fewer pixels, for a computer that can't keep up
     ease() {
       sharp = Math.max(0.75, sharp * 0.7);
@@ -359,6 +477,7 @@ async function build(handheld, screen) {
     },
     render(y, x, dt) {
       model.group.rotation.set(REST + x, y, 0);
+      model.stack(spread > 0.2 ? +(Math.cos(y) > 0) : undefined);
       const away = Math.cos(y) < 0 ? 1 : Math.min(1, Math.hypot(Math.sin(y), x) * 2.5);
       for (const part in REFLECT) {
         const [front, turned] = REFLECT[part];

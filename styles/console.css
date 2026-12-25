@@ -15,8 +15,19 @@
   animation: hero-fade 0.8s var(--ease-out) 0.5s backwards;
 }
 
-.for-touch {
+.for-touch,
+.for-apart {
   display: none;
+}
+
+.console-hero.apart .console-hint {
+  :is(.for-mouse, .for-touch) {
+    display: none;
+  }
+
+  .for-apart {
+    display: inline;
+  }
 }
 
 @media (hover: none) {

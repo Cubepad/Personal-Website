@@ -324,6 +324,7 @@
           <p class="console-hint">
             <span class="for-mouse">Drag a cartridge into the slot, or just click one.</span>
             <span class="for-touch">Tap a cartridge to plug it in.</span>
+            <span class="for-apart">Drag it round to see every side.</span>
           </p>
         </div>
         <div class="deck" id="deck">
@@ -331,6 +332,10 @@
           <ul class="shelf" id="shelf-left" role="list" aria-label="Project cartridges"></ul>
           <!-- the console is a picture; its screen and keys are laid over it (javascript/cartridges/main.js) -->
           <div class="console-stage" id="console-stage">
+            <button class="top-key take-apart" id="take-apart" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-8 4l8 4l8 -4l-8 -4" /><path d="M4 12l8 4l8 -4" /><path d="M4 16l8 4l8 -4" /></svg>
+              <span>Take it apart</span>
+            </button>
             <div class="mover" id="mover"><div class="spill"></div><div class="handheld" id="handheld">
               <div class="spill-shell"></div>
               <div class="handheld-slot" id="slot"></div>

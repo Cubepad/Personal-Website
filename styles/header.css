@@ -45,14 +45,81 @@ a:has(.logo-container) {
 }
 
 .logo {
+  --power: rgb(74, 130, 255);
   width: 2.65rem;
   height: auto;
+  aspect-ratio: 180 / 134.19;
+  overflow: visible;
+  color: rgb(255, 255, 255);
+  fill: currentcolor;
+}
+
+.light-theme .logo {
+  --power: rgb(32, 84, 240);
+  color: rgb(38, 38, 38);
+}
+
+/* The logo is a bolt and a D: hovering it (app.js) makes the bolt flash, then its
+   light runs round the D and fades */
+.logo-current {
+  fill: none;
+  stroke: var(--power);
+  stroke-width: 60;
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.02;
+}
+
+.logo-charge {
+  fill: var(--power);
+  opacity: 0;
+}
+
+.zap :is(.logo-current, .logo-charge) {
+  filter: drop-shadow(0 0 7px var(--power));
+}
+
+.zap .logo-charge {
+  animation: logo-charge 0.95s linear;
+}
+
+.zap .logo-current {
+  animation: logo-run 0.95s linear;
+}
+
+@keyframes logo-charge {
+  9%,
+  40% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+
+  85% {
+    opacity: 0;
+  }
+}
+
+@keyframes logo-run {
+  0%,
+  10% {
+    stroke-dashoffset: 1.02;
+    animation-timing-function: cubic-bezier(0.35, 0.1, 0.5, 1);
+  }
+
+  56% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
 }
 
 .logo-container {
   display: flex;
   align-items: center;
-  transition: transform 0.7s cubic-bezier(0.3, 1.5, 0.7, 1);
 }
 
 .left-section,
@@ -241,10 +308,6 @@ a:has(.logo-container) {
 
   .dropdown-content a:active {
     transform: translateY(0px);
-  }
-
-  .logo-container:hover {
-    transform: rotate(360deg);
   }
 
   .menu-button {

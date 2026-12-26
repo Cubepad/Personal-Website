@@ -17,6 +17,18 @@
   // instead of smooth-scrolling down from the top (main.css, html.loading)
   addEventListener("load", () => requestAnimationFrame(() => root.classList.remove("loading")), { once: true });
 
+  /* ---------- The logo ----------
+     Hovering it, or reaching it with the keyboard, sets its power off (header.css). It always
+     plays to the end, however soon the mouse leaves, and only starts again after that. */
+  const logo = document.querySelector(".logo");
+  const home = logo?.closest("a");
+  if (home) {
+    const zap = () => motionReduced() || logo.classList.add("zap");
+    home.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && zap());
+    home.addEventListener("focus", () => home.matches(":focus-visible") && zap());
+    logo.addEventListener("animationend", (e) => e.target.matches(".logo-current") && logo.classList.remove("zap"));
+  }
+
   /* ---------- 1. Theme ---------- */
   // The inline script at the top of <body> applies the initial theme; logos and the
   // toggle icon switch via the .light-only / .dark-only CSS classes.

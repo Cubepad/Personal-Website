@@ -162,12 +162,42 @@ const prime = (cart) => reduced() || charge(handheld, cart?.palette?.glow ?? "va
 async function energize() {
   if (reduced()) return;
   const RUN = 400;
+  circuits.classList.remove("aside");
   circuits.animate({ opacity: [0.99, 0.99, 0], offset: [0, 0.5, 1] }, { duration: RUN * 2 });
   pulse(RUN * 0.72, handheld.parentElement.style.getPropertyValue("--spill")); // out of the console and on along the page's traces
   circuits.firstChild.animate({ scale: [0.12, 1] }, { duration: RUN, easing: "cubic-bezier(0.35, 0.2, 0.6, 1)", fill: "forwards" });
   await wait(RUN * 0.85);
   screen.animate({ opacity: [0, 0.95, 0], offset: [0, 0.2, 1] }, { duration: 520, easing: "ease-out", pseudoElement: "::after" });
   await wait(70);
+}
+
+// And back the way it came when the cartridge is ejected: up the page's traces, through the
+// circuits and out of the slot. Resolves as it gets to the slot.
+async function drain(after) {
+  if (reduced()) return;
+  const RUN = 320, delay = after + 330;
+  circuits.classList.remove("aside");
+  pulse(after, handheld.parentElement.style.getPropertyValue("--spill"), true);
+  circuits.animate({ opacity: [0, 0.99, 0.99, 0], offset: [0, 0.2, 0.8, 1] }, { duration: RUN, delay });
+  circuits.firstChild.animate({ scale: [1, 0.12] }, { duration: RUN, delay, easing: "cubic-bezier(0.4, 0, 0.7, 0.8)", fill: "backwards" });
+  await wait(delay + RUN * 0.75);
+}
+
+// A press on a skill runs through them from the side its key is on. True if it did.
+let glimmers = [];
+function glimmer(ahead) {
+  if (reduced() || busy || current || turner.apart) return false;
+  handheld.classList.add("spilling");
+  handheld.parentElement.style.setProperty("--spill", "var(--slot-glow)");
+  circuits.classList.add("aside");
+  if (ahead) return false; // only drawn ahead of time
+  glimmers.forEach((a) => a.cancel());
+  glimmers = [
+    circuits.animate({ opacity: [0.99, 0.99, 0], offset: [0, 0.5, 1] }, { duration: 640 }),
+    circuits.firstChild.animate({ scale: [0.05, 1] }, { duration: 440, easing: "cubic-bezier(0.3, 0.3, 0.6, 1)", fill: "forwards" }),
+    screen.animate({ opacity: [0, 0.6, 0], offset: [0, 0.25, 1] }, { duration: 400, delay: 130, easing: "ease-out", pseudoElement: "::after" }),
+  ];
+  return true;
 }
 
 // Into the hollow in the footer: it's pressed home, a light runs round it from the slot
@@ -401,7 +431,11 @@ async function eject() {
     cart.el.style.transform = css(cart.at);
   }
   preview(cart);
-  await zoom(false);
+  colour(cart);
+  handheld.classList.add("spilling");
+  prime(cart); // measured now, before the camera moves
+  await Promise.all([zoom(false), drain(240)]);
+  spill(cart);
   route.refresh();
   if (opener) {
     opener.focus({ preventScroll: true });
@@ -666,7 +700,20 @@ async function fill(cart) {
   place.style.setProperty("--mid", colours?.mid ?? 0.5);
   place.style.setProperty("--span", colours?.span ?? 1);
   world.classList.toggle("bright", colours ? !colours.dark : document.body.classList.contains("light-theme"));
-  air.style.backgroundImage = colours?.picture ?? "none";
+  blend(colours?.picture ?? "none");
+}
+// The colours of the project before melt into this one's. Pressing on while they do
+// puts the next ones underneath, so nothing jumps
+function blend(picture) {
+  const last = air.style.backgroundImage;
+  const old = air.cloneNode();
+  air.style.backgroundImage = picture;
+  if (!world.open || !last || air.style.backgroundImage === last || reduced()) return;
+  const timing = { duration: 480, easing: "cubic-bezier(0.2, 0.5, 0.4, 1)" };
+  if (last === "none") return void air.animate({ opacity: [0, 1] }, timing);
+  old.removeAttribute("id");
+  air.after(old);
+  old.animate({ opacity: [1, 0] }, { ...timing, fill: "forwards" }).finished.finally(() => old.remove());
 }
 
 /* ---------- The game: only downloaded when someone presses Play ---------- */
@@ -909,7 +956,7 @@ addEventListener("keydown", (e) => {
 });
 
 /* ---------- Start ---------- */
-sections = createSections({ show, make, carts, copy, mover, open: openHere, say });
+sections = createSections({ show, make, carts, copy, mover, open: openHere, say, glimmer });
 const route = travel({
   mover, home: $("console-stage"), reduced,
   rails: ["about", "skills", "contact"].map((name) => ({ name, el: document.querySelector(`.rail-${name}`) })),

@@ -116,6 +116,7 @@ export function charge(from, colour) {
   const page = main.getBoundingClientRect(), box = from.getBoundingClientRect();
   const top = Math.max(0, -page.top), height = Math.min(innerHeight, page.height - top);
   if (height < 1) return;
+  running?.cancel(); // or it would put this away as it ends
   const { shape, width } = lit;
   const image = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 ${top} ${width} ${height}"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="${top}" width="${width}" height="${height}"><g fill="none">${shape}</g></mask><rect y="${top}" width="${width}" height="${height}" mask="url(#m)"/></svg>`;
   wires.style.cssText = `top: ${top}px; height: ${height}px`;
@@ -128,10 +129,16 @@ export function charge(from, colour) {
   wires.classList.add("ready");
 }
 
-export function pulse(delay, colour) {
+let running = null;
+/** back: from the page into the console, instead of out of it */
+export function pulse(delay, colour, back) {
   if (!wires.classList.contains("ready")) return;
   wires.style.setProperty("--spill", colour);
-  const run = 620;
-  wires.firstChild.animate({ scale: [wires.start, 1] }, { duration: run, delay, easing: "cubic-bezier(0.3, 0.3, 0.6, 1)", fill: "both" });
-  wires.animate({ opacity: [0.99, 0.99, 0], offset: [0, 0.5, 1] }, { duration: run * 2, delay }).finished.then(() => wires.classList.remove("ready"), () => {});
+  const run = back ? 400 : 620;
+  const scale = back ? [1, wires.start] : [wires.start, 1], easing = back ? "cubic-bezier(0.4, 0, 0.7, 0.7)" : "cubic-bezier(0.3, 0.3, 0.6, 1)";
+  wires.firstChild.animate({ scale }, { duration: run, delay, easing, fill: "both" });
+  running = back
+    ? wires.animate({ opacity: [0, 0.99, 0.99, 0], offset: [0, 0.2, 0.9, 1] }, { duration: run, delay })
+    : wires.animate({ opacity: [0.99, 0.99, 0], offset: [0, 0.5, 1] }, { duration: run * 2, delay });
+  running.finished.then(() => wires.classList.remove("ready"), () => {});
 }

@@ -53,11 +53,11 @@ function about({ show, make }) {
 const SITE = ["HTML", "CSS", "JavaScript"]; // what this website is made with
 const plain = (name) => name.toLowerCase().replace(/\.js$/, "");
 
-function skills({ show, make, carts, copy, mover, open, say }) {
+function skills({ show, make, carts, copy, mover, open, say, glimmer }) {
   const keys = [...document.querySelectorAll(".skill-key")];
   const note = document.getElementById("skill-note");
   const hint = note.textContent;
-  let chosen = -1, here = false;
+  let chosen = -1, here = false, lighting = 0;
 
   const usedIn = (skill) => carts.filter((c) => !c.project.soon && c.project.tech?.some((t) => plain(t) === plain(skill)));
   const picture = (key) => key.querySelector("svg")?.cloneNode(true);
@@ -119,7 +119,10 @@ function skills({ show, make, carts, copy, mover, open, say }) {
       });
       note.replaceChildren(`${name} is in `, ...links.flatMap((b, n) => (n ? [n === links.length - 1 ? " and " : ", ", b] : [b])), ".");
     } else note.replaceChildren(keys[i].closest(".hardware") && carts.some((c) => c.project.soon) ? "Hardware projects are on the way." : hint);
-    draw(i);
+    // the light gets to the screen first
+    clearTimeout(lighting);
+    if (here && glimmer()) lighting = setTimeout(() => chosen === i && draw(i), 150);
+    else draw(i);
     line();
     if (!used.length && !SITE.includes(name)) say(name);
   }
@@ -145,7 +148,7 @@ function skills({ show, make, carts, copy, mover, open, say }) {
     key.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && draw(chosen));
   });
   return {
-    enter: () => ((here = true), draw(chosen), line()),
+    enter: () => ((here = true), glimmer(true), draw(chosen), line()),
     leave: () => ((here = false), line()),
     choose: (step) => choose((chosen < 0 ? (step > 0 ? 0 : keys.length - 1) : chosen + step + keys.length) % keys.length),
     go() {

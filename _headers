@@ -1,0 +1,6 @@
+# Browsers may keep these, but ask whether they've changed each time, so that a new version
+# shows up right away and its files are never mixed with older ones
+/javascript/*
+  Cache-Control: private, no-cache
+/styles/*
+  Cache-Control: private, no-cache

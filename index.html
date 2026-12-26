@@ -84,6 +84,11 @@
     <script defer blocking="render" src="javascript/project-data.js"></script>
     <script defer blocking="render" src="javascript/project.js"></script>
     <!-- the cartridges are built from project-data.js, before the page is first drawn -->
+    <!-- what main.js imports, fetched along with it instead of after it -->
+    <link rel="modulepreload" href="/javascript/cartridges/sections.js" />
+    <link rel="modulepreload" href="/javascript/cartridges/travel.js" />
+    <link rel="modulepreload" href="/javascript/cartridges/turn.js" />
+    <link rel="modulepreload" href="/javascript/console/traces.js" />
     <script type="module" blocking="render" src="/javascript/cartridges/main.js"></script>
     <script type="module" src="/javascript/console/traces.js"></script>
   </head>

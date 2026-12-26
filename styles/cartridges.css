@@ -577,6 +577,13 @@ html,
   width: 126%;
 }
 
+/* from the side instead of from the slot */
+.circuits.aside i {
+  top: 45%;
+  left: 0;
+  width: 250%;
+}
+
 :is(.circuits, .wires) i {
   position: absolute;
   aspect-ratio: 1;
@@ -1624,10 +1631,20 @@ html,
   gap: clamp(2.5rem, 5vw, 6rem);
   /* the console may use the margin */
   margin-right: -5vw;
+  /* clear of the heading, which is right above it */
+  padding-top: 7svh;
 }
 
 .beside-text {
   order: -1;
+}
+
+/* the menu stops where the heading has just cleared the header: that's where the console
+   has come to rest, level with the text */
+@media (min-width: 700px) {
+  .electronics .about-me {
+    scroll-margin-top: calc(2.875rem - var(--space-section));
+  }
 }
 
 .rail-skills {
@@ -1635,9 +1652,9 @@ html,
 }
 
 .beside .about-statement {
-  /* tall enough to read at the pace of the screen beside it */
+  /* starts level with the console, and is tall enough to read at the pace of its screen */
   margin: 0;
-  padding-block: 12svh;
+  padding-block: 2.5svh 12svh;
   font-size: clamp(1.75rem, 2.9vw, 3.25rem);
 }
 
@@ -1796,6 +1813,7 @@ html,
   .beside {
     display: block;
     margin-right: 0;
+    padding-top: 0;
   }
 
   /* here the console has a place of its own in each part */

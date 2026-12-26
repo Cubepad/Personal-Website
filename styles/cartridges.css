@@ -182,6 +182,12 @@ html,
   }
 }
 
+/* the pointer is on a part that can be picked out (turn.js) */
+.on-part,
+.on-part .handheld {
+  cursor: pointer;
+}
+
 .take-apart path {
   transition: translate 0.35s var(--ease-out);
 }
@@ -584,7 +590,7 @@ html,
   width: 250%;
 }
 
-:is(.circuits, .wires) i {
+:is(.circuits, .wires, .sheet-edge) i {
   position: absolute;
   aspect-ratio: 1;
   translate: -50% -50%;
@@ -675,6 +681,33 @@ html,
   position: absolute;
   inset: 0;
   background: var(--flash);
+}
+
+/* and along the footer's, from where the page's traces come in (dock in main.js) */
+.sheet-edge {
+  --spill: var(--slot-glow);
+  --core: rgb(255, 255, 255);
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: 0.002; /* drawn ahead of time */
+  will-change: opacity;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.light-theme .sheet-edge {
+  --core: rgb(23, 70, 230);
+}
+
+.sheet-edge i {
+  top: 0;
+  left: var(--inlet, 50%);
+  width: max(130%, 90rem);
 }
 
 /* browsers fetch a picture again to use it as a mask, so that waits until it's needed */

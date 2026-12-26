@@ -6,7 +6,7 @@
 import { createSections, icon } from "./sections.js";
 import { travel } from "./travel.js";
 import { turnable } from "./turn.js";
-import { charge, pulse } from "../console/traces.js";
+import { charge, feed, pulse } from "../console/traces.js";
 
 /* ---------- Projects ----------
    A new project needs nothing here. These are optional extras, by title: a logo for
@@ -202,10 +202,19 @@ function glimmer(ahead) {
 
 // Into the hollow in the footer: it's pressed home, a light runs round it from the slot
 // both ways, and where they meet the lit contact flashes. The glow stays while it's there.
+// The power for that comes down the page's traces and in at the footer's edge.
+const sheet = document.querySelector(".footer-sheet");
+const edge = make("div", { className: "sheet-edge", ariaHidden: "true" }, make("i"));
+sheet.append(edge);
+let docking = 0;
 function dock(down) {
-  document.querySelector(".rail-contact").classList.toggle("docked", down);
-  document.querySelector(".contact-menu").classList.toggle("docked", down);
-  if (!down || reduced()) return;
+  clearTimeout(docking);
+  const power = () => [".rail-contact", ".contact-menu"].forEach((s) => document.querySelector(s).classList.toggle("docked", down));
+  if (!down || reduced()) return power();
+  const delay = feed();
+  edge.animate({ opacity: [0, 0.99, 0.99, 0], offset: [0, 0.08, 0.5, 1] }, { duration: 1100, delay });
+  edge.firstChild.animate({ scale: [0.02, 1] }, { duration: 1000, delay, easing: "cubic-bezier(0.2, 0.5, 0.5, 1)", fill: "backwards" });
+  docking = setTimeout(power, delay + 90);
   const frames = [1, 0.965, 1.008, 1].map((s) => ({ transform: `scale(${s})` }));
   handheld.animate(frames, { duration: 460, easing: "cubic-bezier(0.3, 0, 0.3, 1)", composite: "add" });
 }
@@ -215,7 +224,7 @@ let busy = false;
 let current = null; // the cartridge in the console
 
 // dragging the console itself turns it round
-const turner = turnable({ handheld, screen, reduced, allowed: () => !busy && !current, onApart: apartNow });
+const turner = turnable({ handheld, screen, reduced, allowed: () => !busy && !current, onApart: apartNow, onPart: partNow });
 
 /* ---------- Taking the console apart ---------- */
 const splitter = $("take-apart");
@@ -223,13 +232,19 @@ function apartNow(open) {
   hero.classList.toggle("apart", open);
   splitter.querySelector("span").textContent = open ? "Put it together" : "Take it apart";
 }
+// the part that's been picked out, or nothing
+const partHint = hero.querySelector(".for-apart"), anyPart = partHint.textContent;
+function partNow(name) {
+  partHint.textContent = name ?? anyPart;
+  if (name) say(name);
+}
 async function takeApart() {
   if (busy || current) return;
   const slow = setTimeout(() => splitter.classList.add("loading"), 150); // the model may have to be downloaded first
   const could = await turner.takeApart();
   clearTimeout(slow);
   splitter.classList.remove("loading");
-  if (turner.apart) say("The console is in pieces. The left and right arrow keys turn it.");
+  if (turner.apart) say("The console is in pieces. The left and right arrow keys turn it, up and down pick out its parts.");
   if (could) return;
   splitter.hidden = true;
   say("This device can’t show the console in 3D.");
@@ -250,10 +265,13 @@ async function putTogether() {
 }
 splitter.addEventListener("click", () => (turner.apart ? putTogether() : takeApart()));
 splitter.addEventListener("keydown", (e) => {
-  const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (way && turner.apart) e.preventDefault(), turner.look(way);
+  if (!turner.apart) return;
+  const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key], step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (way || step) e.preventDefault();
+  if (way) turner.look(way);
+  if (step) turner.step(step);
 });
-addEventListener("keydown", (e) => e.key === "Escape" && turner.apart && !menuOpen() && putTogether());
+addEventListener("keydown", (e) => e.key === "Escape" && turner.apart && !menuOpen() && (turner.part ? turner.step(0) : putTogether()));
 
 // scrolls by this much, and waits until the page has stopped
 async function scrollAndWait(by) {
@@ -376,6 +394,7 @@ async function start(cart, push) {
   await zoom(true);
   busy = false;
   nudge();
+  ahead();
 }
 
 // From one project straight to another, without leaving the screen.
@@ -415,6 +434,7 @@ async function swap(cart, way, dx = 0) {
   if (!reduced()) page.animate([dx ? { transform: `translateX(${way * W}px)` } : { opacity: 0, transform: `translateX(${side}rem)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
   $("world-title").focus({ preventScroll: true });
   busy = false;
+  ahead();
 }
 
 async function eject() {
@@ -639,10 +659,50 @@ function arrive(delay = 0) {
   world.classList.add("arriving");
 }
 
+// The pictures on its page, and what resolves once they can be shown
+function view(cart) {
+  if (cart.view) return cart.view;
+  const { title, image, images = [image], imageAlt, soon } = cart.project;
+  if (soon) return (cart.view = { nodes: [plugArt()], ready: async () => {} });
+  const pictures = [...new Set(images)].map((src) => {
+    const img = make("img", { alt: imageAlt || title, src });
+    // srcset() is project.js's: smaller copies for smaller screens
+    if (srcset(src)) Object.assign(img, { sizes: "(max-width: 900px) 130vw, 62vw", srcset: srcset(src) });
+    return img;
+  });
+  let nodes = pictures, first = [pictures[0]];
+  if (onLaptop(cart)) {
+    pictures.forEach((img) => img.srcset && (img.sizes = "(max-width: 900px) 80vw, 45vw"));
+    nodes = pictures.map((img) => {
+      const body = make("img", { className: "laptop-body", alt: "", sizes: "(max-width: 900px) 100vw, 56vw", srcset: "/images/cartridges/laptop-800.webp 800w, /images/cartridges/laptop.webp 1600w", src: "/images/cartridges/laptop.webp" });
+      return make("div", { className: "laptop" }, body, img);
+    });
+    first = [...nodes[0].querySelectorAll("img")];
+  }
+  return (cart.view = { nodes, ready: () => Promise.all(first.map((img) => img.decode().catch(() => {}))) });
+}
+// The ones on either side of it are made ready while it's being looked at, unless
+// that's data somebody would rather not spend
+const thrifty = () => {
+  const net = navigator.connection;
+  return !!net?.saveData || /2g/.test(net?.effectiveType) || matchMedia("(prefers-reduced-data: reduce)").matches;
+};
+function ahead() {
+  if (thrifty()) return;
+  const here = current;
+  setTimeout(async () => {
+    for (const way of [1, -1]) {
+      if (!here || current !== here || thrifty()) return;
+      const next = beside(way);
+      await Promise.all([palette(next)?.catch(() => null), view(next).ready()]);
+    }
+  }, 300);
+}
+
 // Resolves once the picture can be shown (or has taken too long)
 async function fill(cart) {
   const { project } = cart;
-  const { title, heading = title, description = soon.querySelector("p").textContent, image, images = [image], imageAlt, url, tech = [] } = project;
+  const { title, heading = title, description = soon.querySelector("p").textContent, url, tech = [] } = project;
   const i = carts.indexOf(cart);
   document.title = `${heading} - David Olaniyan`;
   $("world-count").textContent = `${i + 1} of ${carts.length}`;
@@ -666,30 +726,13 @@ async function fill(cart) {
       return make("li", {}, el);
     })
   );
-  const place = $("world-picture");
-  let picture = null;
-  if (project.soon) place.replaceChildren(plugArt());
-  else {
-    const pictures = [...new Set(images)].map((src) => {
-      const img = make("img", { alt: imageAlt || title, src });
-      // srcset() is project.js's: smaller copies for smaller screens
-      if (srcset(src)) Object.assign(img, { sizes: "(max-width: 900px) 130vw, 62vw", srcset: srcset(src) });
-      return img;
-    });
-    if (onLaptop(cart)) {
-      pictures.forEach((img) => img.srcset && (img.sizes = "(max-width: 900px) 80vw, 45vw"));
-      place.replaceChildren(...pictures.map((img) => {
-        const body = make("img", { className: "laptop-body", alt: "", sizes: "(max-width: 900px) 100vw, 56vw", srcset: "/images/cartridges/laptop-800.webp 800w, /images/cartridges/laptop.webp 1600w", src: "/images/cartridges/laptop.webp" });
-        return make("div", { className: "laptop" }, body, img);
-      }));
-    } else place.replaceChildren(...pictures);
-    picture = pictures[0];
-  }
+  const place = $("world-picture"), { nodes, ready } = view(cart);
+  place.replaceChildren(...nodes);
   $("world-title").replaceChildren(make("span", { textContent: heading }));
   window.litTitles?.split($("world-title"));
   if (world.open) fit();
   const [colours] = await Promise.race([
-    Promise.all([palette(cart)?.catch(() => null), ...[...place.querySelectorAll(".laptop:first-child img"), picture].map((img) => img?.decode().catch(() => {}))]),
+    Promise.all([palette(cart)?.catch(() => null), ready()]),
     new Promise((done) => setTimeout(() => done([cart.palette]), 1500)),
   ]);
   if (current !== cart) return;
@@ -1089,4 +1132,5 @@ if (linked) {
   air.style.opacity = 1;
   world.classList.remove("waiting");
   hero.classList.remove("still");
+  ahead();
 }

@@ -7,7 +7,8 @@
 // devices without one or that can't draw it, the picture itself tilts instead.
 //
 // The model can also be taken apart. It then stays in the picture's place, to be turned and
-// looked at from every side, and is only drawn when something about it changes.
+// looked at from every side, and is only drawn when something about it changes. One part at
+// a time can be picked out of it: it comes forward, lit, and the rest steps back.
 const REST = 0.13; // how far back the picture leans, in radians
 const FRAME = { w: 4.66, h: 2.62, y: 0.1, far: 14 }; // what the picture shows, in model units
 const SPILL = { w: 1.36, h: 1.7 }; // the canvas is this much larger, so a turning corner isn't cut off (.handheld-3d)
@@ -18,13 +19,16 @@ const VIEW = { yaw: 0.72, pitch: 0.2 }; // how it's turned when it has come apar
 // sweeping past would light it all up for a moment
 const REFLECT = { glare: [0, 0.08], shellShine: [1, 0.04], shellFront: [1, 0.12], printed: [1, 0.5] };
 
-export function turnable({ handheld, screen, reduced, allowed, onApart }) {
+export function turnable({ handheld, screen, reduced, allowed, onApart, onPart }) {
   const light = () => document.body.classList.contains("light-theme");
   const yaw = { x: 0, v: 0, to: 0 }, pitch = { x: 0, v: 0, to: 0 };
   let grab = null, running = false, last = 0, landing = 0;
   let model = null; // the 3D version, once it's ready
   let loading = null, failed = false;
   let apart = null; // while it isn't in one piece: { open, t, move }
+  let part = null; // the one that's picked out
+  const lit = {}; // how far each has come out: only those that have
+  let dim = 0; // how far the rest has stepped back
   let blend = 1; // 0: where the tilted picture was, 1: where the model should be
 
   const load = () => (loading ??= build(handheld, screen).then((m) => {
@@ -87,6 +91,8 @@ export function turnable({ handheld, screen, reduced, allowed, onApart }) {
         apart.move = null;
         if (!apart.open) {
           apart = null;
+          for (const name in lit) delete lit[name];
+          model.light(lit, (dim = 0));
           model.spread(0);
           stop();
           return move.done();
@@ -98,14 +104,36 @@ export function turnable({ handheld, screen, reduced, allowed, onApart }) {
       yaw.x += yaw.v * dt;
       yaw.v *= Math.exp(-4.5 * dt);
     }
-    const more = !!apart.move || !!grab || Math.abs(yaw.v) > 0.03;
+    const more = reach(dt) || !!apart.move || !!grab || Math.abs(yaw.v) > 0.03;
     model.spread(apart.t);
     model.render(yaw.x, pitch.x, more ? dt : 0);
     if (more) requestAnimationFrame(frame);
     else (running = false), (yaw.v = 0);
   }
+  // moves the parts towards where they should be; true while there's more to do
+  function reach(dt) {
+    const step = reduced() ? 1 : dt / 0.3, to = part ? 1 : 0;
+    const near = (from, to) => (from < to ? Math.min(to, from + step) : Math.max(to, from - step));
+    if (part) lit[part] ??= 0;
+    let more = dim !== to;
+    dim = near(dim, to);
+    for (const name in lit) {
+      const goal = name === part ? 1 : 0;
+      more ||= lit[name] !== goal;
+      if (!(lit[name] = near(lit[name], goal)) && !goal) delete lit[name];
+    }
+    model.light(Object.fromEntries(Object.entries(lit).map(([name, t]) => [name, smooth(t)])), smooth(dim));
+    return more;
+  }
+  function choose(name) {
+    if (name === part || !apart) return;
+    part = name;
+    onPart(part && model.parts[part]);
+    start();
+  }
   function travel(open, ms) {
     apart.move?.done();
+    if (!open) choose(null), document.documentElement.classList.remove("on-part");
     apart.open = open;
     const round = Math.round(yaw.x / TURN) * TURN;
     yaw.to = open ? round + VIEW.yaw : round;
@@ -216,10 +244,12 @@ export function turnable({ handheld, screen, reduced, allowed, onApart }) {
     Object.assign(grab, { lastX: e.clientX, lastY: e.clientY, time: e.timeStamp });
     start();
   });
+  let turned = 0; // when it was last let go of after being dragged: the click that follows isn't one
   const letGo = (e) => {
     if (grab?.id !== e.pointerId) return;
     const { live, time, v } = grab;
     grab = null;
+    if (live) turned = e.timeStamp;
     handheld.classList.remove("held");
     if (!live) return;
     if (apart) return void (yaw.v = reduced() || e.timeStamp - time > 80 ? 0 : Math.min(Math.max(v, -9), 9));
@@ -232,6 +262,22 @@ export function turnable({ handheld, screen, reduced, allowed, onApart }) {
   };
   handheld.addEventListener("pointerup", letGo);
   handheld.addEventListener("pointercancel", letGo);
+
+  // Parts stick out further than the console is large, so the whole page listens while it's open
+  const reachable = (e) => apart?.open && !apart.move && !grab && !e.target.closest("a, button, input, .header");
+  document.addEventListener("click", (e) => {
+    if (!reachable(e) || e.timeStamp - turned < 80) return;
+    const hit = model.at(e.clientX, e.clientY);
+    choose(hit === part ? null : hit);
+  });
+  let looking = 0;
+  document.addEventListener("pointermove", (e) => {
+    if (!apart || e.pointerType !== "mouse" || looking) return;
+    looking = requestAnimationFrame(() => {
+      looking = 0;
+      document.documentElement.classList.toggle("on-part", !!(reachable(e) && model.at(e.clientX, e.clientY, 0)));
+    });
+  }, { passive: true });
 
   // the console's picture in the other theme, fetched and unpacked for when the model makes way for it
   const pictures = {};
@@ -279,6 +325,15 @@ export function turnable({ handheld, screen, reduced, allowed, onApart }) {
       yaw.v = way * 3.2;
       start();
     },
+    get part() {
+      return part;
+    },
+    // the next one towards the back, or the front; nothing puts it back
+    step(way) {
+      if (!apart?.open || apart.move) return;
+      const names = Object.keys(model.parts), i = names.indexOf(part);
+      choose(way ? names[i < 0 ? (way > 0 ? 0 : names.length - 1) : (i + way + names.length) % names.length] : null);
+    },
     // once all the way round; without the 3D version, a wobble
     async spin() {
       if (reduced() || !allowed() || apart) return;
@@ -313,7 +368,7 @@ async function pause() {
 }
 
 async function build(handheld, screen) {
-  const [T, { buildConsole }] = await Promise.all([import("../vendor/three.min.js"), import("../console/model.js")]);
+  const [T, { buildConsole, PARTS }] = await Promise.all([import("../vendor/three.min.js"), import("../console/model.js")]);
   await document.fonts.load("700 40px Geist").catch(() => {});
   await pause();
 
@@ -375,6 +430,66 @@ async function build(handheld, screen) {
   const collar = block(1.42, 0.24, 0.16, 0.08, 1.07, 0.22);
   opening.roughness = 0.7;
   collar.roughness = 0.32;
+  const numbers = model.sort();
+  sun.layers.enableAll();
+
+  // Laid over what's been drawn so far, and only over that, in the page's colour
+  const veil = new T.Scene(), DstAlpha = 206, OneMinusSrcAlpha = 205; // the cut-down three.js doesn't name these
+  const thin = new T.MeshBasicMaterial({
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    blending: T.CustomBlending, blendSrc: DstAlpha, blendDst: OneMinusSrcAlpha, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+  });
+  veil.add(new T.Mesh(new T.PlaneGeometry(100, 100), thin));
+
+  let shown = {}, dim = 0; // the parts that have come out, and how far the others have stepped back
+  // where the middle of a part is now
+  function middle(name, to) {
+    const all = model.members(name), one = new T.Vector3();
+    model.group.updateMatrixWorld();
+    to.set(0, 0, 0);
+    for (const o of all) to.add(o.getWorldPosition(one));
+    return to.multiplyScalar(1 / all.length);
+  }
+  // What's furthest back first: the rest, then each part that's out, nearer and brighter. The
+  // others fade a little more every time, so that each ends up as faint as it should be
+  function drawParts() {
+    const { group } = model, out = Object.entries(shown).sort((a, b) => a[1] - b[1]);
+    const strength = (w) => 1 - 0.72 * Math.max(0, dim - w);
+    const scale = group.scale.x, sunny = sun.intensity;
+    const { y } = group.position, settle = () => (group.position.set(0, y, 0), group.scale.setScalar(scale));
+    let rest = 0;
+    for (const name in numbers) if (!(name in shown)) rest |= 1 << numbers[name];
+    renderer.autoClear = false;
+    renderer.clear();
+    camera.layers.mask = rest;
+    renderer.render(scene, camera);
+    camera.layers.mask = 1;
+    out.forEach(([name, w], i) => {
+      const veiled = (from, to) => {
+        thin.opacity = 1 - from / to;
+        if (thin.opacity > 0.002) renderer.render(veil, camera);
+      };
+      veiled(strength(i ? out[i - 1][1] : 0), strength(w));
+      // nearer, without looking much larger for it, and still in the same place on the
+      // screen, or a little further in: some stick out to the edge of it
+      const near = 3.4 * w, before = middle(name, new T.Vector3()).project(camera);
+      group.position.z = near;
+      group.scale.setScalar(scale * (1 - near / FRAME.far) * (1 + 0.08 * w));
+      const now = middle(name, new T.Vector3()), off = now.clone().project(camera);
+      const high = Math.tan((fov * Math.PI) / 360) * (FRAME.far - now.z);
+      group.position.x += (before.x * (1 - 0.07 * w) - off.x) * high * camera.aspect;
+      group.position.y += (before.y - off.y) * high;
+      sun.intensity = sunny * (1 + 0.9 * w);
+      camera.layers.mask = 1 << numbers[name];
+      renderer.render(scene, camera);
+      camera.layers.mask = 1;
+      if (i === out.length - 1) veiled(strength(w), 1);
+      settle();
+    });
+    sun.intensity = sunny;
+    renderer.autoClear = true;
+  }
+  const ray = new T.Raycaster(), point = new T.Vector2();
 
   // the page's own screen, copied on to the model's
   let repainted = () => {}; // told when something on it has only now been drawn
@@ -439,6 +554,7 @@ async function build(handheld, screen) {
     REFLECT.printed[1] = isLight ? 1 : 0.5; // the light board would turn grey
     sun.intensity = isLight ? 2 : 1.6;
     model.setLight(isLight);
+    thin.color.setStyle(getComputedStyle(document.body).getPropertyValue("--page-bg").trim());
     opening.color.set(isLight ? 0x0a1f6e : 0x02030f);
     collar.color.set(isLight ? 0x0c50dc : 0x1b48d8);
   }
@@ -476,6 +592,27 @@ async function build(handheld, screen) {
       repainted = tell;
     },
     slow: false,
+    parts: PARTS,
+    light(parts, rest) {
+      shown = parts;
+      dim = rest;
+    },
+    // the part at this place in the window, if there's one
+    at(x, y, reach = 7) {
+      const b = canvas.getBoundingClientRect();
+      point.set(((x - b.left) / b.width) * 2 - 1, 1 - ((y - b.top) / b.height) * 2);
+      if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return null;
+      model.group.updateMatrixWorld();
+      // small ones are easy to miss: around it as well
+      for (const [dx, dy] of !reach ? [[0, 0]] : [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]]) {
+        ray.setFromCamera(new T.Vector2(point.x + (dx / b.width) * 2, point.y + (dy / b.height) * 2), camera);
+        const hits = ray.intersectObject(model.group, true).filter((h) => h.object.visible || h.object.userData.flat);
+        // what's behind the clear shell can be reached through it
+        const hit = hits.find((h) => !h.object.material.transparent || h.object.material.map) ?? hits[0];
+        if (hit) return hit.object.userData.part;
+      }
+      return null;
+    },
     spread(t) {
       model.spread((spread = t));
       // further back, and lower, so that all of it fits
@@ -502,7 +639,8 @@ async function build(handheld, screen) {
         const [front, turned] = REFLECT[part];
         model.reflecting[part].envMapIntensity = front + (turned - front) * away;
       }
-      renderer.render(scene, camera);
+      if (dim || Object.keys(shown).length) drawParts();
+      else renderer.render(scene, camera);
       if (!dt || ++frames < 5) return;
       pace += (dt * 1000 - pace) * 0.15;
       if (pace < 26) return;

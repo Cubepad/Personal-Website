@@ -178,6 +178,12 @@ const LAYERS = {
   slot: { y: 0.42, from: 0.44, to: 1 },
   power: { y: 0.34, from: 0.5, to: 1 },
 };
+// What can be picked out of it, front to back, and what it's called. The board is all that
+// stays where it is
+export const PARTS = {
+  keys: "Buttons", screen: "Screen", front: "Front shell", slot: "Cartridge slot", power: "Power button",
+  board: "Circuit board", battery: "Battery", back: "Back shell", screws: "Screws",
+};
 const glide = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
 /* ---------- Assembly ---------- */
@@ -224,6 +230,15 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
   shellShape.dispose();
   layer("back", ...halves[0]);
   layer("front", ...halves[1]);
+  // Finding what the pointer is on would take long with all of the shell's corners, so a flat
+  // piece of the same outline stands in for each half
+  halves.flat().forEach((m) => (m.raycast = () => {}));
+  [["back", -0.2], ["front", 0.2]].forEach(([name, z]) => {
+    const flat = add(chassis, new ShapeGeometry(dShape(), 8), new MeshBasicMaterial({ side: 2, transparent: true }), 0, 0, z); // from both sides
+    flat.visible = false;
+    flat.userData.flat = true;
+    layer(name, flat);
+  });
   const body = halves[1][1];
   // Closed, it's drawn as one shell. In two, the half that's further away has to come first
   const stack = (nearest) =>
@@ -383,6 +398,15 @@ export function buildConsole(layoutName, screenCanvas, maxAnisotropy) {
     group, layout: L, a, b, dpad, led, screenTexture, reflecting: { glare, shellShine, shellFront, printed },
     targets: [...hits, screen, body],
     layer,
+    members: (name) => layers[name]?.map(({ o }) => o) ?? [chassis],
+    // Marks everything with the part it belongs to, once it's all there: each is on a drawing
+    // layer of its own as well, so that it can be drawn by itself. Returns their numbers
+    sort() {
+      const names = Object.keys(PARTS);
+      for (const name in layers) for (const { o } of layers[name]) o.traverse((m) => (m.userData.part = name));
+      group.traverse((m) => m.layers.enable(names.indexOf((m.userData.part ??= "board")) + 1));
+      return Object.fromEntries(names.map((name, i) => [name, i + 1]));
+    },
     // how far apart it is: 0 is closed, 1 all the way
     spread(t) {
       for (const name in LAYERS) {

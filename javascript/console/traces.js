@@ -2,7 +2,7 @@
 // the margins, across the gaps between sections and on to the footer. They light up
 // as far as the page has been scrolled.
 // Colours come from styles/console-theme.css.
-const main = document.getElementById("main");
+const main = document.getElementById("main"), footer = document.querySelector("footer");
 const NS = "http://www.w3.org/2000/svg";
 const svg = document.createElementNS(NS, "svg");
 svg.setAttribute("class", "traces");
@@ -23,12 +23,13 @@ function route(points, cut) {
 }
 
 let power = null;
+let along = null; // the way they go, for a light that follows them (spark): { line, total, exit }
 let lit = null; // what the light that runs along them needs (pulse): its lines and the size of the drawing
 
 function draw() {
   const box = main.getBoundingClientRect();
   const width = box.width;
-  const height = document.querySelector("footer").offsetTop - main.offsetTop; // not where it is while it scrolls in
+  const height = footer.offsetTop - main.offsetTop; // not where it is while it scrolls in
   if (!width || height < 1) return;
   // layout position inside <main>, without the scroll-in scaling of the sections
   const place = (el) => {
@@ -69,6 +70,11 @@ function draw() {
     shape += `<path d="${path}" stroke="#000" stroke-width="${offset * 2 - 2}"/>`;
   }
   lit = { shape, width };
+  along = { ...measured(path), exit: Math.max(0, centre - Math.max(left, stage.left)) };
+  spark.style.setProperty("--pitch", `${pitch}px`);
+  spark.style.setProperty("--across", `${(lines - 1) * pitch + 2}px`);
+  // where they reach the footer's edge
+  footer.style.setProperty("--inlet", `${points.at(-1)[0] - (footer.getBoundingClientRect().left - box.left)}px`);
 
   const full = Math.round(Math.max(height, points.at(-1)[1] + 40));
   svg.setAttribute("viewBox", `0 0 ${width} ${full}`);
@@ -127,6 +133,101 @@ export function charge(from, colour) {
   Object.assign(wires.firstChild.style, { left: `${x}px`, top: `${y}px`, width: `${reach * 2}px` });
   wires.start = (box.width * 0.5) / reach / 0.8;
   wires.classList.add("ready");
+}
+
+/* ---------- A light on its way down the page ----------
+   A short piece of the bundle, lit, that follows the traces' corners. */
+const spark = document.createElement("div");
+spark.className = "spark";
+spark.append(document.createElement("i"));
+wires.after(spark);
+
+// [x, y, how far along it is] for each corner of a path made of straight lines
+function measured(path) {
+  const n = path.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), line = [];
+  for (let i = 0; i < n.length; i += 2) {
+    const [px, py, s] = line.at(-1) ?? [n[0], n[1], 0], far = Math.hypot(n[i] - px, n[i + 1] - py);
+    if (!line.length || far) line.push([n[i], n[i + 1], s + far]);
+  }
+  return { line, total: line.at(-1)[2] };
+}
+// its transform when its front is this far along; way: 1 down the page, -1 up it
+function spot(s, way) {
+  const { line } = along;
+  const i = Math.max(1, line.findIndex((p) => p[2] >= s - 0.01)), [ax, ay, as] = line[i - 1], [bx, by, bs] = line[i];
+  const t = (s - as) / (bs - as);
+  const turn = Math.atan2(-(bx - ax) * way, (by - ay) * way);
+  return `translate(${(ax + (bx - ax) * t).toFixed(1)}px, ${(ay + (by - ay) * t).toFixed(1)}px) rotate(${turn.toFixed(4)}rad)`;
+}
+// how far along they first get this far down the page
+function reaches(y) {
+  const { line, total } = along;
+  const i = line.findIndex((p) => p[1] >= y);
+  if (i < 0) return total;
+  if (!i) return 0;
+  const [, ay, as] = line[i - 1], [, by, bs] = line[i];
+  return as + ((y - ay) / (by - ay)) * (bs - as);
+}
+
+let trip = null; // the one that's on its way: { s }
+function fade(ms) {
+  trip = null;
+  spark.animate({ opacity: [1, 0] }, { duration: ms, easing: "ease-in" });
+  spark.style.opacity = 0;
+}
+
+// A link to a part of the page: it goes there along with you, and arrives when you do.
+// Its place follows the scrolling, so however long that takes they keep together
+document.addEventListener("click", (e) => {
+  const link = e.target.closest?.('a[href^="#"]');
+  if (!link || e.defaultPrevented || !along || reduced()) return;
+  const id = link.hash.slice(1), goal = id && id !== "main" && id !== "home" ? document.getElementById(id) : null;
+  if (id && !goal && id !== "main" && id !== "home") return;
+  const start = scrollY, room = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  let top = 0;
+  for (let el = goal; el; el = el.offsetParent) top += el.offsetTop;
+  if (goal) top -= room + (parseFloat(getComputedStyle(goal).scrollMarginTop) || 0);
+  const stop = Math.min(Math.max(top, 0), document.documentElement.scrollHeight - innerHeight);
+  const far = stop - start, way = Math.sign(far);
+  if (Math.abs(far) < innerHeight * 0.4) return;
+  // on the screen it moves on a little as well, from where you are to where you'll be reading
+  const at = (scroll, part) => Math.max(along.exit, reaches(scroll + innerHeight * part - main.offsetTop));
+  const [low, high] = way > 0 ? [0.2, 0.62] : [0.75, 0.3];
+  const from = at(start, low), to = at(stop, high);
+  if (Math.abs(to - from) < 80) return;
+  const mine = (trip = { s: from });
+  spark.getAnimations().forEach((a) => a.cancel());
+  let still = 0, last = scrollY;
+  requestAnimationFrame(function step() {
+    if (trip !== mine) return;
+    const t = Math.min(Math.max((scrollY - start) / far, 0), 1);
+    still = scrollY === last ? still + 1 : 0;
+    last = scrollY;
+    // beside the console they run across the page: that stretch is over in no time
+    const down = at(start + far * t, low + (high - low) * t), across = Math.min(1, (way > 0 ? t : 1 - t) * 6);
+    mine.s = way > 0 ? from + (down - from) * across : to + (down - to) * across;
+    spark.style.opacity = Math.min(1, t * 12);
+    spark.style.transform = spot(mine.s, way);
+    // there, or stopped on the way
+    if (t > 0.995 || still > 20) return t > 0 ? fade(420) : void (trip = null);
+    requestAnimationFrame(step);
+  });
+});
+
+/** The last stretch, into the footer. Says how many milliseconds it takes to get there. */
+export function feed() {
+  if (!along || reduced()) return 0;
+  const { line, total } = along;
+  const from = Math.min(Math.max(trip?.s ?? 0, reaches(scrollY - main.offsetTop), total - innerHeight), total - 1);
+  const ms = Math.min(Math.max((total - from) / 1.6, 140), 380);
+  trip = null;
+  spark.getAnimations().forEach((a) => a.cancel());
+  spark.style.opacity = 0;
+  // two frames at each corner: it gets there one way round, and leaves another
+  const stops = [from, ...line.map((p) => p[2]).filter((s) => s > from && s < total).flatMap((s) => [s, s + 0.02]), total];
+  spark.animate(stops.map((s) => ({ offset: Math.min(1, (s - from) / (total - from)), transform: spot(s, 1), opacity: 1 })), { duration: ms, easing: "cubic-bezier(0.4, 0.2, 0.8, 0.8)" })
+    .finished.then(() => trip || spark.animate({ opacity: [1, 0], transform: Array(2).fill(spot(total, 1)) }, { duration: 260, easing: "ease-out" }), () => {});
+  return ms;
 }
 
 let running = null;

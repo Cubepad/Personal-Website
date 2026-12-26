@@ -138,6 +138,44 @@ body.electronics.light-theme {
   mask: var(--wires) center / 100% 100% no-repeat;
 }
 
+/* a light on its way along them, drawn heading down the page with its front at the origin */
+.spark {
+  position: absolute;
+  top: -11rem;
+  left: calc(var(--across, 0px) / -2);
+  z-index: -1;
+  width: var(--across, 0);
+  height: 11rem;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.spark i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, var(--accent) 60%, var(--spark, rgb(255, 255, 255)) 94%);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px var(--pitch));
+  mask: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px var(--pitch));
+}
+
+/* what it throws on the board around it */
+.spark::before {
+  content: "";
+  position: absolute;
+  bottom: -3rem;
+  left: 50%;
+  width: 7rem;
+  height: 9rem;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 45%, transparent), transparent);
+}
+
+.light-theme .spark {
+  --spark: rgb(8, 24, 130);
+}
+
 /* ---------- Reflections ----------
    A window reflected in the plastic. It slides across as the page scrolls, the way
    a reflection moves over the console when it turns; hovering tips it further.

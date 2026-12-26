@@ -1,0 +1,191 @@
+/* For people who ask their device for more contrast. Loaded with a media attribute, so
+   nobody else waits for it.
+
+   prefers-contrast: more   the same look with stronger text, edges and outlines
+   forced-colors: active    Windows' contrast themes: the person's own few colours replace
+                            the page's, so whatever was only a picture needs a plain edge */
+
+/* nothing is told apart by being faint */
+.about-statement .word {
+  opacity: 1;
+}
+
+:focus-visible {
+  outline-width: 4px;
+}
+
+@media (prefers-contrast: more) and (forced-colors: none) {
+  body.electronics {
+    --text-color: rgb(238, 242, 255);
+    --dim: rgb(196, 206, 250);
+    --border-color: rgb(150, 170, 240);
+    --menu: rgb(12, 17, 42);
+    --trace: rgb(58, 74, 140);
+  }
+
+  body.electronics.light-theme {
+    --text-color: rgb(11, 24, 84);
+    --dim: rgb(40, 54, 130);
+    --border-color: rgb(50, 74, 170);
+    --menu: rgb(228, 235, 254);
+    --trace: rgb(140, 158, 226);
+  }
+
+  .electronics :is(.skill-key, .top-key, .theme-button, .hero-button, .world-key, .cta-button, .nav-indicator) {
+    outline: 2px solid var(--title-color);
+    outline-offset: -2px;
+  }
+
+  .electronics .skill-group.hardware .skill-key,
+  .electronics .world :is(.world-key, .cta-button) {
+    outline-color: currentcolor;
+  }
+
+  .electronics :is(.skill-key, .top-key, .theme-button, .hero-button, .world-key, .cta-button):focus-visible {
+    outline: 4px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .world-tech li {
+    outline: 1px solid currentcolor;
+  }
+}
+
+@media (forced-colors: active) {
+  /* the glass and the keys are pictures: a plain box instead of each */
+  .electronics :is(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .nav-indicator, .hero-button, .cta-button, .world-key) {
+    border: 2px solid ButtonBorder;
+    border-image: none;
+    background: Canvas;
+  }
+
+  .electronics :is(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .nav-indicator, .hero-button, .cta-button, .world-key)::before,
+  .electronics :is(.header, .skill-key, .top-key, .theme-button, .hero-button, .cta-button, .world-key)::after,
+  .contact-menu::before,
+  .contact-menu::after,
+  .rail-contact::before,
+  .rail-contact::after,
+  :is(.dock-light, .sheet-edge, .spark, .wires, .key-light) {
+    display: none;
+  }
+
+  .electronics :is(.skill-key, .top-key, .theme-button, .world-key) {
+    color: ButtonText;
+  }
+
+  .electronics :is(.hero-button, .cta-button, .header a) {
+    color: LinkText;
+  }
+
+  /* the menu on phones */
+  .electronics .dropdown-content::before {
+    border-image: none;
+    background: Canvas;
+  }
+
+  /* a line's background covers the one above it if they're this close */
+  footer .footer-ask {
+    margin-bottom: 0.75rem;
+  }
+
+  footer .message-text,
+  .electronics #home h1,
+  .electronics .world h2 {
+    line-height: 1.25;
+  }
+
+  /* what's chosen */
+  .electronics .skill-key.on,
+  .contact-row.picked {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .electronics .skill-key.on *,
+  .contact-row.picked * {
+    color: inherit;
+  }
+
+  .electronics .nav-indicator {
+    border-color: Highlight;
+  }
+
+  .contact-row {
+    border: 2px solid transparent;
+  }
+
+  /* the console and its cartridges are drawings of things: they keep their own colours, as
+     photos do, on the one background they were drawn for */
+  .handheld,
+  .cart {
+    forced-color-adjust: none;
+  }
+
+  .cart:focus-visible,
+  :focus-visible {
+    outline: 4px solid Highlight;
+    outline-offset: 3px;
+  }
+
+  /* a project's page without its colours, so the words are on the person's own background */
+  .world-glass {
+    background: Canvas;
+  }
+
+  .world-air {
+    display: none;
+  }
+
+  .world-tech li {
+    border: 1px solid CanvasText;
+  }
+
+  .traces .gap {
+    stroke: Canvas;
+  }
+
+  .traces .on {
+    stop-color: CanvasText;
+  }
+
+  .traces .off {
+    stop-color: GrayText;
+  }
+
+  .electronics .switch {
+    border: 2px solid ButtonText;
+    background: Canvas;
+  }
+
+  .electronics .switch::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .electronics .motion-toggle[aria-checked="true"] .switch {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+/* the logo that shows on the person's own background, whichever theme the page is in */
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  .electronics .header .logo.light-only {
+    display: none;
+  }
+
+  .electronics .header .logo.dark-only {
+    display: block;
+  }
+}
+
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  .electronics .header .logo.light-only {
+    display: block;
+  }
+
+  .electronics .header .logo.dark-only {
+    display: none;
+  }
+}

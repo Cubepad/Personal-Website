@@ -31,7 +31,8 @@ body.electronics {
   --key-shadow: 0 2px 3px rgba(0, 1, 12, 0.35), 0 8px 16px -4px rgba(0, 1, 12, 0.5);
   --key-shadow-small: 0 1px 2px rgba(0, 1, 12, 0.35), 0 4px 8px -2px rgba(0, 1, 12, 0.4);
   --bar-shadow: 0 2px 3px rgba(0, 1, 12, 0.5), 0 14px 28px -8px rgba(0, 1, 12, 0.75);
-  --wash: rgba(160, 180, 255, 0.07);
+  --nav-lit: rgb(150, 184, 255);
+  --nav-glow: rgba(64, 122, 255, 0.85);
   --wash-on: rgba(160, 180, 255, 0.16);
 
   --knob: rgb(214, 222, 255);
@@ -61,7 +62,8 @@ body.electronics.light-theme {
   --key-shadow: 0 1px 2px rgba(30, 50, 140, 0.24), 0 8px 16px -4px rgba(30, 50, 140, 0.26);
   --key-shadow-small: 0 1px 2px rgba(30, 50, 140, 0.26), 0 4px 8px -2px rgba(30, 50, 140, 0.2);
   --bar-shadow: 0 1px 2px rgba(30, 50, 140, 0.22), 0 14px 28px -8px rgba(30, 50, 140, 0.34);
-  --wash: rgba(36, 72, 210, 0.06);
+  --nav-lit: rgb(24, 72, 226);
+  --nav-glow: rgba(70, 126, 255, 0.55);
   --wash-on: rgba(36, 72, 210, 0.12);
 
   --knob: rgb(36, 89, 245);
@@ -267,15 +269,6 @@ body.electronics.light-theme {
   font-weight: 500;
 }
 
-.electronics .dropdown-content a::before {
-  background: var(--wash);
-}
-
-.electronics .dropdown-content a:not(.active):hover {
-  border-color: transparent;
-  box-shadow: none;
-}
-
 /* as wide as it is tall */
 .electronics .theme-button {
   flex-shrink: 0;
@@ -296,6 +289,30 @@ body.electronics.light-theme {
   /* the words say enough */
   .electronics .dropdown-content a svg {
     display: none;
+  }
+
+  /* The piece of the header's edge under a hovered link lights up, from its middle outwards */
+  .electronics .dropdown-content a::after {
+    content: "";
+    position: absolute;
+    /* half the header's height down from the middle: its bottom edge */
+    top: calc(50% + 1.75rem - 13px);
+    left: 0;
+    right: 0;
+    height: 14px;
+    background:
+      linear-gradient(90deg, transparent, var(--nav-lit) 28% 72%, transparent) bottom / 100% 2px no-repeat,
+      radial-gradient(50% 100% at 50% 100%, var(--nav-glow), transparent) bottom / 100% 100% no-repeat;
+    opacity: 0;
+    transform: scaleX(0.25);
+    transition: opacity 0.35s ease-out, transform 0.35s ease-out;
+    pointer-events: none;
+  }
+
+  .electronics .dropdown-content a:not(.active):is(:hover, :focus-visible)::after {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.12s, transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 

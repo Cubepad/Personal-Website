@@ -178,10 +178,8 @@ a:has(.logo-container) {
     box-shadow var(--dur) var(--ease-out);
 }
 
-/* Hover/press backgrounds here are gradients, and gradients can't be
-   transitioned. So each element paints its hover gradient on a ::before
-   layer (behind its content) and fades that layer in instead. */
-.dropdown-content a::before,
+/* The hover background is a gradient, and gradients can't be transitioned. So it's
+   painted on a ::before layer (behind the icon) that fades in instead. */
 .theme-button::before {
   content: "";
   position: absolute;
@@ -191,10 +189,6 @@ a:has(.logo-container) {
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--dur) var(--ease-out);
-}
-
-.dropdown-content a::before {
-  background: var(--button-background-color);
 }
 
 .theme-button::before {
@@ -294,16 +288,6 @@ a:has(.logo-container) {
     color: var(--title-color);
     font-weight: 500;
     transform: scale(1.05);
-  }
-
-  .dropdown-content a:not(.active):hover {
-    color: var(--title-color);
-    border-color: var(--border-color);
-    box-shadow: var(--button-box-shadow);
-  }
-
-  .dropdown-content a:not(.active):hover::before {
-    opacity: 1;
   }
 
   .dropdown-content a:active {

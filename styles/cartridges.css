@@ -22,6 +22,7 @@ body {
   --seen: rgb(38, 92, 255);
   --seen2: rgb(150, 184, 255);
   --glow-peak: 1;
+  --halo: 0.7;
   --dock-line: rgb(150, 182, 255);
   --dock-haze: rgba(70, 120, 255, 0.28);
   --dock-stay: 0.4;
@@ -49,6 +50,7 @@ body.light-theme {
   --seen: rgb(255, 255, 255);
   --seen2: rgb(38, 92, 255);
   --glow-peak: 0.62;
+  --halo: 0.62;
   --dock-line: rgb(32, 84, 240);
   --dock-haze: rgba(50, 105, 255, 0.22);
   --dock-stay: 0.35;

@@ -303,8 +303,8 @@
   // carries on from however lit the letter already is, and ends at its own colour
   function light(letter, delay = 0) {
     const timing = { duration: 950, delay, easing: "ease-out" };
-    letter.animate?.([{}, { color: "var(--flash)", offset: 0.1 }, { color: "var(--flash)", offset: 0.25 }, {}], timing);
-    halos.get(letter).animate?.([{}, { opacity: "var(--glow-peak)", offset: 0.1 }, {}], timing);
+    letter.animate?.([{}, { color: "var(--lit-ink)", offset: 0.1 }, { color: "var(--lit-ink)", offset: 0.25 }, {}], timing);
+    halos.get(letter).animate?.([{}, { opacity: "var(--halo)", offset: 0.1 }, {}], timing);
   }
   document.querySelectorAll(".hero-title, .subheading, .message-text").forEach(split);
   placeHalos();

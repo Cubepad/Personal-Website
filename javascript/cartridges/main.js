@@ -638,7 +638,35 @@ async function mix(cart) {
     px.data[i + 3] = 255;
   }
   g.putImageData(px, 0, 0);
-  return (cart.palette = { dark, glow, ...extent(img), picture: `url(${c.toDataURL()})` });
+  return (cart.palette = { dark, glow, keys: glow && (await tints(glow)), ...extent(img), picture: `url(${c.toDataURL()})` });
+}
+
+// The page's keys in the project's colour: the plain ones' pictures, tinted. The dark key
+// takes on its hue and some of its light, the white one just a breath of it
+const PLAIN = ["dark", "white"].map((name) => `/images/parts/gkey-${name}.webp`);
+async function tints(colour) {
+  const made = await Promise.all(PLAIN.map(async (src, i) => {
+    const img = Object.assign(new Image(), { src });
+    await img.decode();
+    const c = make("canvas", { width: img.naturalWidth, height: img.naturalHeight }), g = c.getContext("2d");
+    const wash = (mode, alpha) => {
+      g.globalCompositeOperation = mode;
+      g.globalAlpha = alpha;
+      g.fillStyle = colour;
+      g.fillRect(0, 0, c.width, c.height);
+    };
+    g.drawImage(img, 0, 0);
+    if (i) wash("multiply", 0.16);
+    else wash("color", 0.85), wash("screen", 0.16);
+    // only where the key is
+    g.globalCompositeOperation = "destination-in";
+    g.globalAlpha = 1;
+    g.drawImage(img, 0, 0);
+    const url = c.toDataURL("image/webp", 0.92);
+    await Object.assign(new Image(), { src: url }).decode();
+    return `url(${url})`;
+  })).catch(() => null);
+  return made && { "--tint-dark": made[0], "--tint-white": made[1] };
 }
 
 // the title is as wide as the window, whatever its length
@@ -738,6 +766,7 @@ async function fill(cart) {
   if (current !== cart) return;
   if (colours?.glow) world.style.setProperty("--flash", colours.glow);
   else world.style.removeProperty("--flash");
+  for (const key of ["--tint-dark", "--tint-white"]) world.style.setProperty(key, colours?.keys?.[key] ?? "");
   world.classList.toggle("soon", !!project.soon);
   world.classList.toggle("on-laptop", onLaptop(cart));
   place.style.setProperty("--mid", colours?.mid ?? 0.5);
@@ -1002,7 +1031,7 @@ addEventListener("keydown", (e) => {
 sections = createSections({ show, make, carts, copy, mover, open: openHere, say, glimmer });
 const route = travel({
   mover, home: $("console-stage"), reduced,
-  rails: ["about", "skills", "contact"].map((name) => ({ name, el: document.querySelector(`.rail-${name}`) })),
+  rails: ["about", "skills", "contact"].map((name) => ({ name, el: document.querySelector(`.rail-${name}`), title: document.querySelector({ about: "#about-me .letters-of", contact: ".footer-say" }[name] ?? null), past: name === "contact" && $("skills").lastElementChild })),
   inner: [{ name: "skills", el: $("skills"), after: "about" }],
   onArrive(name) {
     if (name !== "home") turner.together(500);

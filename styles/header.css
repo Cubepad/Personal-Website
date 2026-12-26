@@ -140,6 +140,8 @@ a:has(.logo-container) {
 }
 
 .menu-button {
+  position: relative;
+  isolation: isolate;
   border: none;
   display: flex;
   justify-content: center;

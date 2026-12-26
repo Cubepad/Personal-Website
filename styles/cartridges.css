@@ -92,11 +92,22 @@ html,
   padding-block: var(--space-md);
 }
 
-/* short windows: the name stays in view, the line under it can wait */
-@media (max-height: 800px) {
+/* short windows, like most laptops': everything still fits, with less room around it and
+   the line under the name in one row */
+@media (min-width: 1025px) and (max-height: 800px) {
   .cartridge-hero {
-    --rest: 7.75rem;
-    --name: min(9.3vw, 16svh);
+    --rest: 12rem;
+    --name: min(9.3vw, 14svh);
+  }
+
+  .electronics .cartridge-hero .hero-footer {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+  }
+
+  .electronics .cartridge-hero .hero-intro {
+    max-width: none;
+    font-size: 1.0625rem;
   }
 }
 
@@ -105,6 +116,7 @@ html,
 }
 
 .cartridge-hero .hero-footer {
+  z-index: auto; /* the console passes over it */
   align-items: center;
   margin-top: var(--space-md);
   padding-top: var(--space-md);
@@ -1490,14 +1502,19 @@ html,
   }
 }
 
-/* Keys without the blue, so they suit any project's colours: .main is the one that
-   stands out most from the page */
+/* Keys tinted with the project's own colour (tints() in main.js), or plain ones if it has
+   none: .main is the one that stands out most from the page */
 .electronics .world .world-key {
-  --face: url("/images/parts/gkey-dark.webp");
+  --face: var(--tint-dark, url("/images/parts/gkey-dark.webp"));
   --key-shadow: 0 2px 3px rgba(4, 6, 20, 0.16), 0 8px 16px -4px rgba(4, 6, 20, 0.28);
   min-width: 3.25rem;
   font-size: 1.0625rem;
   cursor: pointer;
+}
+
+/* no picture to take a colour from: the site's own */
+.world.soon:not(.bright) {
+  --tint-dark: url("/images/parts/gkey-navy.webp");
 }
 
 .electronics .world .world-steps .world-key {
@@ -1506,7 +1523,7 @@ html,
 
 .electronics .world:not(.bright) .world-key.main,
 .electronics .world.bright .world-key:not(.main) {
-  --face: url("/images/parts/gkey-white.webp");
+  --face: var(--tint-white, url("/images/parts/gkey-white.webp"));
   --ink-key: rgb(14, 16, 24);
   --lit: 0.95;
 }
@@ -1680,6 +1697,10 @@ html,
   .electronics .about-me {
     scroll-margin-top: calc(2.875rem - var(--space-section));
   }
+
+  .electronics .skill-groups {
+    scroll-margin-top: 2.875rem;
+  }
 }
 
 .rail-skills {
@@ -1689,7 +1710,7 @@ html,
 .beside .about-statement {
   /* starts level with the console, and is tall enough to read at the pace of its screen */
   margin: 0;
-  padding-block: 2.5svh 12svh;
+  padding-block: 2.5svh min(12svh, 6.5rem);
   font-size: clamp(1.75rem, 2.9vw, 3.25rem);
 }
 
@@ -1706,9 +1727,34 @@ html,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xl);
-  margin-top: 22svh;
-  padding-bottom: 14svh;
-  scroll-margin-top: 20svh;
+  /* enough for what's above it to be out of sight once the menu has gone to the heading */
+  margin-top: 8.5rem;
+  padding-bottom: min(14svh, 7rem);
+}
+
+.electronics .skill-groups .subheading {
+  margin-block: 0;
+  padding-block: 0.08em;
+  text-align: center;
+  font-size: 2.5rem;
+  letter-spacing: -0.03em;
+  color: var(--title-color);
+}
+
+@media (min-width: 1025px) {
+  .electronics .skill-groups .subheading {
+    font-size: 3.5rem;
+  }
+}
+
+/* it lights up when it's reached, later than the section it's in (app.js) */
+.js .subheading.unlit .letter {
+  opacity: 0.13;
+  animation: none;
+}
+
+.js .subheading.unlit .halos i {
+  animation: none;
 }
 
 .skill-group h3 {
@@ -1825,6 +1871,14 @@ html,
 }
 
 @media (max-width: 1024px) {
+  .electronics .about-me {
+    padding-bottom: var(--space-lg);
+  }
+
+  .skill-groups {
+    padding-bottom: 3rem;
+  }
+
   .beside {
     gap: 2.25rem;
   }
@@ -1866,11 +1920,15 @@ html,
     padding-block: var(--space-xl);
   }
 
+  .electronics .about-me {
+    padding-top: var(--space-xl);
+  }
+
   .skill-groups {
     gap: var(--space-lg);
-    margin-top: var(--space-section);
+    margin-top: 3.5rem;
     padding-bottom: 0;
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 0.75rem;
   }
 }
 
@@ -2207,6 +2265,25 @@ footer .footer-bottom {
   padding: 0.5rem 1rem;
   box-shadow: var(--key-shadow-small);
   color: var(--key2-ink);
+  transition: translate 0.15s var(--ease-out), filter 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .electronics .top-key:hover {
+    filter: brightness(1.15);
+    translate: 0 -1px;
+  }
+
+  .light-theme.electronics .top-key:hover {
+    filter: none;
+    color: var(--accent);
+  }
+}
+
+.electronics .top-key:active {
+  box-shadow: none;
+  filter: brightness(0.9);
+  translate: 0 1px;
 }
 
 /* the title goes back to one line over the console, and the ways are stacked */
@@ -2251,6 +2328,26 @@ footer .footer-bottom {
   .contact-go {
     width: 1.625rem;
     opacity: 0.7;
+  }
+}
+
+/* tablets: the console comes down from above, so its place is over the title. The other way
+   round it would cover the title on its way */
+@media (min-width: 700px) and (max-width: 1024px) {
+  .footer-main {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .rail-contact {
+    order: -1;
+    margin-block: 1.25rem 2.25rem;
+  }
+
+  .footer-say {
+    margin-bottom: 1.5rem;
   }
 }
 

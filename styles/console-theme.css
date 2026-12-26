@@ -212,22 +212,22 @@ body.electronics.light-theme {
    Stretched over the element from its corners, whose size is --rim (the picture's are
    84px of its 3x size). It is there twice, cut in different places: otherwise the joins
    of its parts show as hairlines on some screens. */
-:where(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key) {
+:where(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .menu-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key) {
   --face: var(--img-key);
   --rim: 24px;
 }
 
-.electronics :is(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key) {
+.electronics :is(.header, .footer-sheet, .skill-key, .top-key, .theme-button, .menu-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key) {
   border-radius: calc(var(--rim) * 0.79);
 }
 
-.electronics :is(.footer-sheet, .theme-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key, .skill-key, .top-key) {
+.electronics :is(.footer-sheet, .theme-button, .menu-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key, .skill-key, .top-key) {
   border: 1px solid transparent;
   border-image: var(--face) 84 fill / var(--rim);
   background: none;
 }
 
-.electronics :is(.header, .footer-sheet, .theme-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key, .skill-key, .top-key)::before {
+.electronics :is(.header, .footer-sheet, .theme-button, .menu-button, .nav-indicator, .hero-button, .cta-button, .email, .world-key, .skill-key, .top-key)::before {
   content: "";
   position: absolute;
   inset: -1px;
@@ -270,14 +270,14 @@ body.electronics.light-theme {
 }
 
 /* as wide as it is tall */
-.electronics .theme-button {
+.electronics :is(.theme-button, .menu-button) {
   flex-shrink: 0;
   width: 2.5rem;
   height: 2.5rem;
   padding: 0;
 }
 
-.electronics .theme-icon {
+.electronics :is(.theme-icon, .menu-icon) {
   color: var(--title-color);
 }
 
@@ -334,12 +334,12 @@ body.electronics.light-theme {
   transition: translate 0.15s var(--ease-out), filter 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
 }
 
-:where(.electronics) :is(.email, .theme-button, .nav-indicator, .skill-key, .top-key) {
+:where(.electronics) :is(.email, .theme-button, .menu-button, .nav-indicator, .skill-key, .top-key) {
   --face: var(--img-key2);
   --ink-key: var(--key2-ink);
 }
 
-.electronics :is(.theme-button, .nav-indicator) {
+.electronics :is(.theme-button, .menu-button, .nav-indicator) {
   --rim: 18px;
   box-shadow: var(--key-shadow-small);
 }
@@ -359,11 +359,11 @@ body.electronics.light-theme {
     color: var(--accent);
   }
 
-  .electronics.light-theme .theme-button {
+  .electronics.light-theme :is(.theme-button, .menu-button) {
     --lit: 0.95;
   }
 
-  .electronics .theme-button:hover {
+  .electronics :is(.theme-button, .menu-button):hover {
     box-shadow: var(--key-shadow-small);
     filter: brightness(var(--lit, 1.12));
     transform: none;
@@ -371,7 +371,7 @@ body.electronics.light-theme {
 }
 
 /* pushed in: its shadow shrinks to nothing and it gets a shade darker */
-.electronics :is(.hero-button, .cta-button, .email, .world-key, .theme-button):active {
+.electronics :is(.hero-button, .cta-button, .email, .world-key, .theme-button, .menu-button):active {
   box-shadow: none;
   filter: brightness(0.9);
   transform: none;

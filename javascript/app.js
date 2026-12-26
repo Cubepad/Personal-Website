@@ -476,6 +476,19 @@
   );
   document.querySelectorAll(".hidden").forEach((el) => revealObserver.observe(el));
 
+  // A heading inside a section that's already showing lights up once it's reached
+  const headingObserver = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.remove("unlit");
+        headingObserver.unobserve(target);
+      }
+    },
+    { rootMargin: "0px 0px -20% 0px" }
+  );
+  document.querySelectorAll(".unlit").forEach((el) => headingObserver.observe(el));
+
   // Header width follows the section in view
   if (header) {
     const headerObserver = new IntersectionObserver(
